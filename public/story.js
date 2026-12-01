@@ -40,65 +40,83 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
   // Phones: portrait screens see far less width than the wide shots were framed for, and 3x
   // screens would render 9x the pixels. Pull close shots back a little and cap the pixel ratio.
   const phone = innerWidth <= 640;
-  const map = new maplibregl.Map({
-    container: "map",
-    pixelRatio: Math.min(devicePixelRatio || 1, phone ? 1.75 : 2),
-    center: start.center,
-    zoom: start.zoom,
-    pitch: start.pitch,
-    bearing: start.bearing ?? 0,
-    maxPitch: 80,
-    // Portrait close-ups go up to 22.8 (MapLibre caps at 22; from 23 its terrain lookup throws).
-    maxZoom: 22.8,
-    interactive: false,
-    attributionControl: { compact: true },
-    style: {
-      version: 8,
-      sky: {
-        ...SKIES.day,
-        "sky-horizon-blend": 0.5,
-        "horizon-fog-blend": 0.6,
-        "fog-ground-blend": 0.85,
+  // Without a working 3D canvas (WebGL blocked, or the GPU ran out of memory) hide the map so the
+  // page falls back to the dark background with the text readable, and say why.
+  const no3d = (msg) => {
+    document.body.classList.add("no-3d");
+    if (document.getElementById("glLost")) return;
+    const el = document.createElement("div");
+    el.id = "glLost";
+    el.className = "gl-lost";
+    el.innerHTML = msg;
+    document.body.appendChild(el);
+  };
+  let map;
+  try {
+    map = new maplibregl.Map({
+      container: "map",
+      pixelRatio: Math.min(devicePixelRatio || 1, phone ? 1.75 : 2),
+      center: start.center,
+      zoom: start.zoom,
+      pitch: start.pitch,
+      bearing: start.bearing ?? 0,
+      maxPitch: 80,
+      // Portrait close-ups go up to 22.8 (MapLibre caps at 22; from 23 its terrain lookup throws).
+      maxZoom: 22.8,
+      interactive: false,
+      attributionControl: { compact: true },
+      style: {
+        version: 8,
+        sky: {
+          ...SKIES.day,
+          "sky-horizon-blend": 0.5,
+          "horizon-fog-blend": 0.6,
+          "fog-ground-blend": 0.85,
+        },
+        sources: {
+          satellite: {
+            type: "raster",
+            tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
+            tileSize: 256,
+            maxzoom: 14,
+            attribution:
+              '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)',
+          },
+          dem: {
+            type: "raster-dem",
+            tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+            tileSize: 256,
+            maxzoom: 13,
+            encoding: "terrarium",
+            attribution:
+              'Relieve: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>',
+          },
+          hillshadeDem: {
+            type: "raster-dem",
+            tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+            tileSize: 256,
+            maxzoom: 13,
+            encoding: "terrarium",
+          },
+        },
+        layers: [
+          { id: "bg", type: "background", paint: { "background-color": "#0b2545" } },
+          { id: "satellite", type: "raster", source: "satellite", paint: { "raster-saturation": -0.15, "raster-contrast": 0.1 } },
+          {
+            id: "hillshade",
+            type: "hillshade",
+            source: "hillshadeDem",
+            paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#0b2545" },
+          },
+        ],
+        terrain: { source: "dem", exaggeration: 1 },
       },
-      sources: {
-        satellite: {
-          type: "raster",
-          tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
-          tileSize: 256,
-          maxzoom: 14,
-          attribution:
-            '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)',
-        },
-        dem: {
-          type: "raster-dem",
-          tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-          tileSize: 256,
-          maxzoom: 13,
-          encoding: "terrarium",
-          attribution:
-            'Relieve: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>',
-        },
-        hillshadeDem: {
-          type: "raster-dem",
-          tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-          tileSize: 256,
-          maxzoom: 13,
-          encoding: "terrarium",
-        },
-      },
-      layers: [
-        { id: "bg", type: "background", paint: { "background-color": "#0b2545" } },
-        { id: "satellite", type: "raster", source: "satellite", paint: { "raster-saturation": -0.15, "raster-contrast": 0.1 } },
-        {
-          id: "hillshade",
-          type: "hillshade",
-          source: "hillshadeDem",
-          paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#0b2545" },
-        },
-      ],
-      terrain: { source: "dem", exaggeration: 1 },
-    },
-  });
+    });
+  } catch {
+    no3d("Este navegador no pudo iniciar el 3D. El texto de la historia sigue aquí.");
+    const noop = new Proxy(() => noop, { get: () => noop });
+    return { map: noop, go: () => {} };
+  }
 
   // ---- Routes ----
   const drawn = new Set();
@@ -313,13 +331,12 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
   });
 
   // If the GPU drops the context (phones under memory pressure), say so instead of a frozen map.
-  map.getCanvas().addEventListener("webglcontextlost", () => {
-    if (document.getElementById("glLost")) return;
-    const el = document.createElement("div");
-    el.id = "glLost";
-    el.className = "gl-lost";
-    el.innerHTML = 'Tu dispositivo se quedó sin memoria para el 3D. <a href="">Recargar</a>';
-    document.body.appendChild(el);
+  map.getCanvas().addEventListener("webglcontextlost", () =>
+    no3d('Tu dispositivo se quedó sin memoria para el 3D. <a href="">Recargar</a>'),
+  );
+  map.getCanvas().addEventListener("webglcontextrestored", () => {
+    document.body.classList.remove("no-3d");
+    document.getElementById("glLost")?.remove();
   });
 
   // Debug handle for the console and for tests.

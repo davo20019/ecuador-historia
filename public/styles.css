@@ -65,6 +65,17 @@ body::before {
 .crumb {
   opacity: 0.75;
 }
+.crumb-link {
+  color: #fff;
+  opacity: 0.85;
+  text-decoration: none;
+}
+.crumb-link:hover {
+  text-decoration: underline;
+}
+.chapters li a {
+  color: inherit;
+}
 .year {
   position: fixed;
   right: 24px;

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { canvasTexture, rng } from "@scenes/engine";
 
-const at = (geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+export const at = (geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
   const m = new THREE.Matrix4().compose(
     new THREE.Vector3(x, y, z),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
@@ -14,10 +14,10 @@ const at = (geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
   return geo.clone().applyMatrix4(m);
 };
 // Low segment counts: thousands of people on screen at once.
-const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, Math.min(seg, 7), 1);
-const sph = (r, w = 7, h = 5) => new THREE.SphereGeometry(r, Math.min(w, 8), Math.min(h, 6));
-const cap = (r) => new THREE.SphereGeometry(r, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
-const merge = (list) => mergeGeometries(list);
+export const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, Math.min(seg, 7), 1);
+export const sph = (r, w = 7, h = 5) => new THREE.SphereGeometry(r, Math.min(w, 8), Math.min(h, 6));
+export const cap = (r) => new THREE.SphereGeometry(r, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
+export const merge = (list) => mergeGeometries(list);
 
 // ---- Textures -------------------------------------------------------------
 
@@ -216,14 +216,17 @@ const side = new THREE.Vector3(1, 0, 0);
 
 export class Crowd {
   /**
-   * kind: "inca" | "spaniard" | "horse".
+   * kind: "inca" | "spaniard" | "horse", or an array of parts for a custom figure:
+   *   [{ geo, mat, tint?: true, tint2?: true, skin?: true }]  (build geo with at/cyl/sph/cap/merge,
+   *   in meters around the feet, forward = +z). Parts with tint take opts.tint(i, rand) colors.
    * opts.tunic: texture for Inca tunics; opts.tint(i, r) -> THREE.Color; opts.tint2 for riders.
    */
   constructor(parent, kind, count, opts = {}) {
     this.count = count;
     const r = rng(opts.seed ?? 11);
-    const parts =
-      kind === "inca" ? incaKind(opts.tunic ?? clothTexture(), opts.extras) : kind === "spaniard" ? spaniardFootKind(opts) : horseKind();
+    const parts = Array.isArray(kind)
+      ? kind
+      : kind === "inca" ? incaKind(opts.tunic ?? clothTexture(), opts.extras) : kind === "spaniard" ? spaniardFootKind(opts) : horseKind();
     this.meshes = parts.map((p) => {
       const mesh = new THREE.InstancedMesh(p.geo, p.mat, count);
       // Shadows only for small groups (horses, riders): a crowd of thousands would double the cost.
@@ -252,7 +255,7 @@ export class Crowd {
     for (let i = 0; i < count; i++) this.phase[i] = r() * Math.PI * 2;
     this.t = 0;
     this.ground = null; // (x, z) -> y
-    this.gait = kind === "horse" ? 9 : 7;
+    this.gait = opts.gait ?? (kind === "horse" ? 9 : 7);
   }
 
   place(i, x, z, heading = 0) {

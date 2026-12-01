@@ -1,0 +1,265 @@
+// Story runtime shared by every chapter: a MapLibre 3D terrain map driven by scroll.
+// A chapter passes its places, routes, steps and 3D site layers; each `.step` section in the
+// page whose data-step matches a key in `steps` moves the camera there when it scrolls into view.
+//
+// Step fields:
+//   cam     { center, zoom, pitch, bearing }   required
+//   year    big label in the corner
+//   places  keys of `places` to label
+//   routes  keys of `routes` to draw (animated when they first appear)
+//   site    key of `sites` whose 3D scene to drive, with `scene` = the phase name
+//   sky     "day" | "dusk" | "night"
+//
+// Terrain and imagery stream live from public tile services; nothing is stored.
+
+// Offset a [lng, lat] by meters east (dx) and south (dz).
+export function off([lng, lat], dx, dz) {
+  return [lng + dx / (111320 * Math.cos((lat * Math.PI) / 180)), lat - dz / 111320];
+}
+
+const SKIES = {
+  day: { "sky-color": "#7fb2e5", "horizon-color": "#dfe9f3", "fog-color": "#dfe9f3" },
+  dusk: { "sky-color": "#4f6fa8", "horizon-color": "#f2b27a", "fog-color": "#e7b48c" },
+  night: { "sky-color": "#1b2540", "horizon-color": "#8a5a4a", "fog-color": "#4a3a40" },
+};
+
+/**
+ * @param {object} o
+ * @param {Record<string, [number, number]>} o.points  named [lng, lat]
+ * @param {Array<[string, string, boolean?]>} o.places  [pointKey, label, isKey]
+ * @param {Record<string, {color: string, path: Array<[number, number]>, dashed?: boolean, width?: number}>} o.routes
+ * @param {Record<string, object>} o.steps
+ * @param {Record<string, {layer: object, setPhase: (p: string) => void}>} o.sites
+ * @param {Array<[string, string]>} [o.legend]  [color, label]
+ */
+export function runStory({ points = {}, places = [], routes = {}, steps, sites = {}, legend = [] }) {
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const firstId = document.querySelector(".step")?.dataset.step;
+  const start = steps[firstId]?.cam ?? Object.values(steps)[0].cam;
+
+  const map = new maplibregl.Map({
+    container: "map",
+    center: start.center,
+    zoom: start.zoom,
+    pitch: start.pitch,
+    bearing: start.bearing ?? 0,
+    maxPitch: 80,
+    interactive: false,
+    attributionControl: { compact: true },
+    style: {
+      version: 8,
+      sky: {
+        ...SKIES.day,
+        "sky-horizon-blend": 0.5,
+        "horizon-fog-blend": 0.6,
+        "fog-ground-blend": 0.85,
+      },
+      sources: {
+        satellite: {
+          type: "raster",
+          tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
+          tileSize: 256,
+          maxzoom: 14,
+          attribution:
+            '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)',
+        },
+        dem: {
+          type: "raster-dem",
+          tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+          tileSize: 256,
+          maxzoom: 13,
+          encoding: "terrarium",
+          attribution:
+            'Relieve: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>',
+        },
+        hillshadeDem: {
+          type: "raster-dem",
+          tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+          tileSize: 256,
+          maxzoom: 13,
+          encoding: "terrarium",
+        },
+      },
+      layers: [
+        { id: "bg", type: "background", paint: { "background-color": "#0b2545" } },
+        { id: "satellite", type: "raster", source: "satellite", paint: { "raster-saturation": -0.15, "raster-contrast": 0.1 } },
+        {
+          id: "hillshade",
+          type: "hillshade",
+          source: "hillshadeDem",
+          paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#0b2545" },
+        },
+      ],
+      terrain: { source: "dem", exaggeration: 1 },
+    },
+  });
+
+  // ---- Routes ----
+  const drawn = new Set();
+  const anims = new Map();
+  const densify = (path, n = 30) => {
+    const out = [];
+    for (let i = 0; i < path.length - 1; i++) {
+      const [a, b] = [path[i], path[i + 1]];
+      for (let t = 0; t < n; t++) out.push([a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n]);
+    }
+    out.push(path[path.length - 1]);
+    return out;
+  };
+  const lineData = (c) => ({ type: "Feature", geometry: { type: "LineString", coordinates: c }, properties: {} });
+  const routeDefs = Object.fromEntries(Object.entries(routes).map(([k, v]) => [k, { width: v.dashed ? 2 : 4, ...v }]));
+
+  function addRoutes() {
+    for (const [id, def] of Object.entries(routeDefs)) {
+      def.full = densify(def.path);
+      map.addSource(`r-${id}`, { type: "geojson", data: lineData([def.full[0], def.full[0]]) });
+      if (!def.dashed)
+        map.addLayer({
+          id: `r-${id}-glow`,
+          type: "line",
+          source: `r-${id}`,
+          layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+          paint: { "line-color": "#000", "line-width": def.width + 4, "line-opacity": 0.35, "line-blur": 2 },
+        });
+      map.addLayer({
+        id: `r-${id}`,
+        type: "line",
+        source: `r-${id}`,
+        layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
+        paint: {
+          "line-color": def.color,
+          "line-width": def.width,
+          ...(def.dashed ? { "line-dasharray": [2, 2], "line-opacity": 0.8 } : {}),
+        },
+      });
+    }
+  }
+  const setVisible = (id, on) => {
+    for (const l of [`r-${id}`, `r-${id}-glow`]) if (map.getLayer(l)) map.setLayoutProperty(l, "visibility", on ? "visible" : "none");
+  };
+  function animateRoute(id) {
+    const def = routeDefs[id];
+    const src = map.getSource(`r-${id}`);
+    cancelAnimationFrame(anims.get(id));
+    if (reduceMotion) return src.setData(lineData(def.full));
+    const t0 = performance.now();
+    const tick = (now) => {
+      const f = Math.min(1, (now - t0) / 2600);
+      src.setData(lineData(def.full.slice(0, Math.max(2, Math.ceil(def.full.length * f)))));
+      if (f < 1) anims.set(id, requestAnimationFrame(tick));
+    };
+    anims.set(id, requestAnimationFrame(tick));
+  }
+  function showRoutes(ids = []) {
+    const want = new Set(ids);
+    for (const id of Object.keys(routeDefs)) {
+      if (want.has(id)) {
+        setVisible(id, true);
+        if (!drawn.has(id)) {
+          drawn.add(id);
+          animateRoute(id);
+        }
+      } else {
+        setVisible(id, false);
+        drawn.delete(id);
+      }
+    }
+  }
+
+  // ---- Place labels (HTML markers; MapLibre writes opacity on the marker, so fade an inner element) ----
+  const markers = {};
+  for (const [key, label, isKey] of places) {
+    const wrap = document.createElement("div");
+    const el = document.createElement("div");
+    el.className = "place" + (isKey ? " key" : "");
+    el.textContent = label;
+    wrap.appendChild(el);
+    new maplibregl.Marker({ element: wrap, anchor: "left", offset: [-6, 0] }).setLngLat(points[key]).addTo(map);
+    markers[key] = el;
+  }
+  const showPlaces = (keys = []) => {
+    const want = new Set(keys);
+    for (const [k, el] of Object.entries(markers)) el.classList.toggle("show", want.has(k));
+  };
+
+  if (legend.length) {
+    const el = document.createElement("div");
+    el.className = "legend";
+    el.innerHTML = legend.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join("");
+    document.body.appendChild(el);
+  }
+
+  // ---- Camera ----
+  const yearEl = document.getElementById("year");
+  let current = null;
+  let first = true;
+
+  function settle(stepId, cam, tries) {
+    // Not "idle": 3D layers repaint every frame, so the map never goes idle.
+    map.once("moveend", () =>
+      setTimeout(() => {
+        if (current !== stepId || tries <= 0) return;
+        const offCam = Math.abs(map.getPitch() - cam.pitch) > 2 || Math.abs(map.getZoom() - cam.zoom) > 0.1;
+        if (!offCam) return;
+        settle(stepId, cam, tries - 1);
+        map.easeTo({ ...cam, duration: reduceMotion ? 0 : 1200 });
+      }, 1500),
+    );
+  }
+
+  function go(stepId) {
+    if (stepId === current) return;
+    const s = steps[stepId];
+    if (!s) return;
+    current = stepId;
+    // The story panel sits on the left on wide screens and mid-screen on phones: keep the action clear of it.
+    const padding =
+      innerWidth > 640 ? { left: Math.min(480, innerWidth * 0.4), top: 0, right: 0, bottom: 0 } : { top: 0, left: 0, right: 0, bottom: innerHeight * 0.45 };
+    const cam = { bearing: 0, ...s.cam, padding };
+    // The first step jumps: flying while terrain is still loading drifts the camera.
+    if (first || reduceMotion) map.jumpTo(cam);
+    else map.flyTo({ ...cam, duration: 3200, essential: true, curve: 1.3 });
+    // MapLibre clamps the camera when it arrives before the terrain has loaded; ease back after.
+    settle(stepId, cam, 3);
+    first = false;
+    if (yearEl) yearEl.textContent = s.year ?? "";
+    map.setSky({ ...map.getStyle().sky, ...SKIES[s.sky ?? "day"] });
+    if (s.site) sites[s.site]?.setPhase(s.scene);
+    showPlaces(s.places);
+    showRoutes(s.routes);
+  }
+
+  // MapLibre 4 freezes terrain elevation during a flight and unfreezes it only when the flight
+  // finishes. A flight interrupted by fast scrolling leaves it frozen at a stale value, which puts
+  // every later camera inside the mountains. Unfreeze once the camera has stopped.
+  map.on("moveend", () => {
+    if (!map.isMoving() && map._elevationFreeze) {
+      map._elevationFreeze = false;
+      map.triggerRepaint();
+    }
+  });
+
+  document.querySelector(".step")?.classList.add("active");
+
+  map.on("load", () => {
+    addRoutes();
+    for (const site of Object.values(sites)) map.addLayer(site.layer);
+    const els = [...document.querySelectorAll(".step")];
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          els.forEach((el) => el.classList.toggle("active", el === e.target));
+          go(e.target.dataset.step);
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    if (firstId) go(firstId);
+  });
+
+  // Debug handle for the console and for tests.
+  window.__historia = { map, go, steps, sites };
+  return { map, go };
+}

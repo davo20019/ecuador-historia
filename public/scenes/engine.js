@@ -60,7 +60,10 @@ export class SiteLayer {
   }
 
   render(gl, matrix) {
-    const visible = this.map.getZoom() >= this.minZoom;
+    // Skip sites that are zoomed out or far from the view center (several sites share a page).
+    const c = this.map.getCenter();
+    const far = Math.abs(c.lng - this.lngLat[0]) > 0.08 || Math.abs(c.lat - this.lngLat[1]) > 0.08;
+    const visible = this.map.getZoom() >= this.minZoom && !far;
     const dt = Math.min(this.clock.getDelta(), 0.1);
     if (!visible) return;
 

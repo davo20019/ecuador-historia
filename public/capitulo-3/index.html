@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>La caída de Quito, 1527–1535 · Historia del Ecuador en 3D</title>
+    <meta
+      name="description"
+      content="Recorre en 3D sobre los Andes cómo cayó el norte del Tahuantinsuyo: Huayna Cápac, Atahualpa, Cajamarca, Rumiñahui y la fundación española de Quito."
+    />
+    <meta name="theme-color" content="#0b2545" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Ecuador Abierto · Historia" />
+    <meta property="og:locale" content="es_EC" />
+    <meta property="og:title" content="La caída de Quito, 1527–1535 · Historia del Ecuador en 3D" />
+    <meta
+      property="og:description"
+      content="Atahualpa, Cajamarca, Rumiñahui y la fundación española de Quito, recorridos en 3D sobre los Andes."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+    <link rel="stylesheet" href="/styles.css?v=3" />
+  </head>
+  <body>
+    <div id="map" aria-label="Mapa 3D de los Andes"></div>
+    <div class="year" id="year" aria-live="polite"></div>
+
+    <header class="top">
+      <a href="https://ecuadorabierto.com/" class="brand">Ecuador Abierto</a>
+      <a href="/" class="crumb-link">Historia</a>
+      <span class="crumb">Capítulo 3</span>
+    </header>
+
+    <main id="story">
+      <section class="step hero" data-step="intro">
+        <p class="kicker">Historia del Ecuador en 3D · Capítulo 3</p>
+        <h1>La caída de Quito</h1>
+        <p class="lede">
+          En ocho años, entre 1527 y 1535, el norte del Tahuantinsuyo pasó de ser el centro de poder de
+          los incas a ser una ciudad española. Esta es la historia de cómo pasó, sobre los mismos Andes
+          donde ocurrió.
+        </p>
+        <p class="hint">Baja para empezar ↓</p>
+      </section>
+
+      <section class="step" data-step="qhapaq">
+        <p class="date">Hacia 1500</p>
+        <h2>Un imperio unido por un camino</h2>
+        <p>
+          El Tahuantinsuyo iba desde el sur de Colombia hasta Chile. Lo unía el Qhapaq Ñan, una red de
+          caminos de más de 30.000 km que corría por la sierra. Por ese camino viajarán todos los
+          ejércitos de esta historia.
+        </p>
+        <p>
+          Los incas habían conquistado el actual Ecuador hacía poco, en guerras largas contra los
+          cañaris y los pueblos del norte. En Yahuarcocha, la "laguna de sangre", la resistencia
+          terminó en una masacre.
+        </p>
+      </section>
+
+      <section class="step" data-step="huaynacapac">
+        <p class="date">Hacia 1527</p>
+        <h2>Huayna Cápac muere en Quito</h2>
+        <p>
+          Huayna Cápac gobernó largos años desde el norte, entre Tomebamba (hoy Cuenca) y Quito, que
+          funcionaban casi como una segunda capital.
+        </p>
+        <p>
+          Murió hacia 1527 de una epidemia, viruela o sarampión: los historiadores aún lo discuten.
+          La enfermedad había llegado desde las colonias españolas antes que los propios españoles. Su
+          heredero murió también. El imperio quedó sin un sucesor claro.
+        </p>
+      </section>
+
+      <section class="step" data-step="civilwar">
+        <p class="date">1529–1532</p>
+        <h2>Dos hermanos, una guerra</h2>
+        <p>
+          Huáscar gobernaba desde Cusco. Atahualpa tenía el ejército veterano del norte, con base en
+          Quito. La guerra entre los dos destrozó el imperio.
+        </p>
+        <p>
+          Los generales de Atahualpa, Quizquiz, Chalcuchímac y Rumiñahui, avanzaron hacia el sur y en
+          1532 derrotaron y capturaron a Huáscar cerca de Cusco. Atahualpa esperaba en Cajamarca para
+          ser coronado.
+        </p>
+      </section>
+
+      <section class="step" data-step="pizarro">
+        <p class="date">1532</p>
+        <h2>Llega Pizarro</h2>
+        <p>
+          Francisco Pizarro desembarcó en Tumbes y fundó San Miguel de Piura. Pasó revista a 62 hombres
+          de a caballo y 102 de a pie, y con ellos subió la cordillera hacia Cajamarca.
+        </p>
+        <p>
+          Atahualpa sabía que venían. Acababa de ganar una guerra con decenas de miles de soldados y no
+          los vio como una amenaza.
+        </p>
+      </section>
+
+      <section class="step" data-step="caj-arrive">
+        <p class="date">Viernes 15 de noviembre de 1532</p>
+        <h2>Cajamarca, casi vacía</h2>
+        <p>
+          Los españoles entraron a Cajamarca por la tarde, con lluvia y granizo. El pueblo, de unos
+          2.000 habitantes, estaba casi vacío. A una legua, en las faldas de los cerros, las tiendas de
+          algodón del ejército de Atahualpa se extendían por otra legua.
+        </p>
+        <p>
+          Pizarro repartió a su gente en tres galpones que rodeaban una plaza "en forma de triángulo",
+          más grande que cualquier plaza de España, cercada y con dos puertas a las calles.
+        </p>
+        <p class="src">Xerez, 1534 · Hernando Pizarro, 1533. Tamaño real de la plaza: desconocido; el modelo usa unos 200 m por lado. <a href="/capitulo-3/fuentes#cajamarca">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="caj-approach">
+        <p class="date">Sábado 16 de noviembre, por la tarde</p>
+        <h2>Viene Atahualpa</h2>
+        <p>
+          Adelante venía un escuadrón con librea a cuadros, "como tablero de ajedrez", quitando las
+          pajas del camino y barriendo. Detrás, tres escuadrones con distintos trajes, bailando y
+          cantando, y luego gente con grandes patenas y coronas de oro y plata.
+        </p>
+        <p>
+          Hernando Pizarro calculó cinco o seis mil personas, sin armas a la vista. Debajo de las
+          camisetas, dice, llevaban hondas y piedras.
+        </p>
+        <p class="src">Xerez, 1534 · Relación anónima, 1534 · Hernando Pizarro, 1533. <a href="/capitulo-3/fuentes#procesion">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="caj-enter">
+        <p class="date">16 de noviembre, al caer el sol</p>
+        <h2>La plaza se llena</h2>
+        <p>
+          Atahualpa entró en andas forradas de plumas de guacamayo de muchos colores y guarnecidas de
+          chapas de oro y plata, cargadas por ochenta señores vestidos de azul. Detrás venía otra litera
+          con el señor de Chincha.
+        </p>
+        <p>
+          No vio a ningún español. Estaban dentro de los galpones, a caballo y armados, con cascabeles
+          en los petrales de los caballos.
+        </p>
+        <p class="src">Xerez · Relación anónima · Pedro Pizarro, 1571. <a href="/capitulo-3/fuentes#procesion">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="caj-valverde">
+        <p class="date">16 de noviembre</p>
+        <h2>Valverde y el libro</h2>
+        <p>
+          El fraile dominico Vicente de Valverde salió con una cruz y un libro y, por medio de un
+          intérprete, le habló de Dios y del rey. Atahualpa tomó el libro, lo hojeó y lo arrojó al suelo.
+        </p>
+        <p>
+          Los testigos no coinciden. Pedro Pizarro dice que era un breviario y que Atahualpa no pudo
+          abrirlo. Titu Cusi, sobrino de Atahualpa, cuenta una versión sin libro.
+        </p>
+        <p class="src">Xerez · Pedro Pizarro · Titu Cusi, 1570. <a href="/capitulo-3/fuentes#valverde">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="caj-attack">
+        <p class="date">16 de noviembre, ya puesto el sol</p>
+        <h2>"¡Santiago!"</h2>
+        <p>
+          Pizarro salió con cuatro hombres, tomó del brazo a Atahualpa y gritó "¡Santiago!". Desde la
+          fortaleza de la plaza, Pedro de Candía disparó su pieza de artillería, y los de a caballo
+          salieron de los galpones.
+        </p>
+        <p>
+          La gente huyó hacia el campo. La presión derribó un lienzo de la pared. Siete u ocho españoles
+          volcaron la litera. Según Xerez, duró como media hora.
+        </p>
+        <p class="src">Xerez · Pedro Pizarro. Cuántos cañones había no está claro: uno o dos pequeños. <a href="/capitulo-3/fuentes#ataque">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="caj-after">
+        <p class="date">16 de noviembre, de noche</p>
+        <h2>El Inca, prisionero</h2>
+        <p>
+          Atahualpa quedó preso, vivo. El señor de Chincha murió en su litera. Ningún español murió;
+          Pizarro fue herido en la mano por uno de los suyos.
+        </p>
+        <p>
+          Xerez cuenta 2.000 muertos en la plaza y en el campo. Otros testigos dan entre 6.000 y 7.000.
+        </p>
+        <p class="src">Xerez · Hernando Pizarro · Pedro Pizarro · Cristóbal de Mena y Juan Ruiz de Arce, citados por El Peruano. <a href="/capitulo-3/fuentes#ataque">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="ransom">
+        <p class="date">1532–1533</p>
+        <h2>Un cuarto lleno de oro</h2>
+        <p>
+          Para salvar su vida, Atahualpa ofreció llenar de oro un cuarto de unos 22 por 17 pies hasta una
+          raya blanca, a estado y medio de altura, y dos veces de plata. El "Cuarto del Rescate" que se
+          visita hoy no coincide con esas medidas. Desde la prisión ordenó matar a Huáscar.
+        </p>
+        <p>
+          Los españoles lo ejecutaron igual, por garrote, en 1533. La fecha más aceptada es el 26 de
+          julio; Prescott da el 29 de agosto.
+        </p>
+        <p class="src">Xerez · Hernando Pizarro · Prescott, 1847. <a href="/capitulo-3/fuentes#rescate">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="ruminahui">
+        <p class="date">1533</p>
+        <h2>Rumiñahui vuelve al norte</h2>
+        <p>
+          Rumiñahui, "ojo de piedra", era uno de los generales de Atahualpa. Al saber de la ejecución
+          regresó a Quito con sus tropas y organizó la defensa del norte por su cuenta.
+        </p>
+        <p>
+          Según la leyenda, escondió en las montañas de los Llanganates el oro que iba en camino a
+          Cajamarca. Nunca se ha encontrado.
+        </p>
+      </section>
+
+      <section class="step" data-step="benalcazar">
+        <p class="date">1534</p>
+        <h2>Benalcázar sube con los cañaris</h2>
+        <p>
+          Sebastián de Benalcázar salió de San Miguel de Piura hacia Quito con entre 140 y 200
+          españoles, según la fuente. Lo acompañaban muchos cañaris, que odiaban a los incas por la conquista de sus tierras y por
+          las represalias de Atahualpa durante la guerra civil.
+        </p>
+        <p>
+          Esa alianza importó tanto como los caballos: la mayoría de los que pelearon contra Rumiñahui
+          eran andinos.
+        </p>
+      </section>
+
+      <section class="step" data-step="tio-lines">
+        <p class="date">1534</p>
+        <h2>Tiocajas</h2>
+        <p>
+          En el páramo de Tiocajas, al sur de Riobamba, Rumiñahui esperó a Benalcázar con un ejército
+          grande: unos 12.000 hombres según la Enciclopedia del Ecuador. Benalcázar traía entre 140 y
+          200 españoles y a los cañaris, de cabello muy largo y con una corona de varillas finas.
+        </p>
+        <p class="src">Cieza de León, 1553 (cañaris) · Prescott · Enciclopedia del Ecuador. El lugar exacto no se conoce. Cada figura del ejército inca representa unas dos personas. <a href="/capitulo-3/fuentes#quito">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="tio-battle">
+        <p class="date">Mayo o julio de 1534</p>
+        <h2>Una batalla sin vencedor</h2>
+        <p>
+          Los honderos incas lanzaron piedras; la caballería cargó contra sus filas y los cañaris
+          pelearon cuerpo a cuerpo. Ninguno de los dos lados ganó, pero los españoles pudieron seguir
+          hacia el norte. Se cuenta que durante la campaña hizo erupción el Tungurahua.
+        </p>
+        <p class="src">Fecha según la fuente. Desarrollo de la batalla: poco documentado; la escena lo resume. <a href="/capitulo-3/fuentes#quito">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="alvarado">
+        <p class="date">1534</p>
+        <h2>Una carrera por Quito</h2>
+        <p>
+          Pedro de Alvarado llegó desde Guatemala a la costa de Manabí con unos 500 españoles, sin
+          permiso de Pizarro, para quedarse con Quito. Cruzó la cordillera nevada bajo caída de ceniza y
+          perdió a una cuarta parte de los españoles y a miles de indígenas que traía cargando.
+        </p>
+        <p>
+          Diego de Almagro se adelantó, fundó Santiago de Quito cerca de Riobamba el 15 de agosto de 1534
+          y le compró la retirada a Alvarado por 100.000 pesos de oro.
+        </p>
+      </section>
+
+      <section class="step" data-step="quito-burn">
+        <p class="date">1534</p>
+        <h2>Quito arde</h2>
+        <p>
+          Antes de que llegaran los españoles, Rumiñahui hizo quemar Quito y la vació. La gente salió
+          hacia el norte con lo que pudo cargar. No quedó nada que los españoles pudieran tomar.
+        </p>
+        <p class="src">Del trazado de la Quito inca casi no se sabe nada: la ciudad española se construyó encima. Los edificios del modelo son una estimación, ubicados donde hay restos incas (San Francisco, Itchimbía). <a href="/capitulo-3/fuentes#quito">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="quito-arrive">
+        <p class="date">1534</p>
+        <h2>Benalcázar llega a las ruinas</h2>
+        <p>
+          Benalcázar y los cañaris subieron por el camino real desde el sur y encontraron la ciudad
+          quemada y vacía. La villa de San Francisco de Quito se fundó en el papel el 28 de agosto de
+          1534, y Benalcázar la asentó sobre las ruinas el 6 de diciembre, la fecha que se celebra hoy.
+        </p>
+        <p class="src">Prescott · actas de fundación (citadas de segunda mano). <a href="/capitulo-3/fuentes#quito">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="end">
+        <p class="date">25 de junio de 1535</p>
+        <h2>El fin de Rumiñahui</h2>
+        <p>
+          Rumiñahui siguió peleando desde las montañas hasta que fue capturado. Los españoles lo
+          torturaron para que revelara dónde estaba el oro. No lo dijo. Según el libro del Cabildo,
+          fue ejecutado en Quito el 25 de junio de 1535.
+        </p>
+        <p>Hoy es uno de los héroes nacionales del Ecuador.</p>
+      </section>
+
+      <section class="step" data-step="why">
+        <h2>¿Cómo ganaron tan pocos?</h2>
+        <ol class="why">
+          <li><strong>Las epidemias</strong> mataron a gran parte de la población, y al Inca, antes de la conquista.</li>
+          <li><strong>La guerra civil</strong> dejó al imperio dividido y agotado.</li>
+          <li><strong>Los aliados indígenas</strong>, como los cañaris, pelearon junto a los españoles.</li>
+          <li><strong>Caballos y acero</strong> ayudaron, pero solos no habrían bastado.</li>
+        </ol>
+      </section>
+
+      <section class="step outro" data-step="outro">
+        <h2>Próximos capítulos</h2>
+        <ul class="chapters">
+          <li><span>1</span> <a href="/capitulo-1/">Los pueblos antes de los incas: Valdivia, cañaris, quitus-caras</a></li>
+          <li><span>2</span> <a href="/capitulo-2/">La conquista inca del norte</a></li>
+          <li class="current"><span>3</span> <a href="/capitulo-3/">La caída de Quito, 1527–1535</a></li>
+          <li><span>4</span> <a href="/capitulo-4/">La Real Audiencia de Quito</a></li>
+          <li><span>5</span> <a href="/capitulo-5/">Independencia: del 10 de agosto al Pichincha</a></li>
+          <li><span>6</span> <a href="/capitulo-6/">La Gran Colombia y la República, 1822–1830</a></li>
+        </ul>
+        <p class="note">
+          Las rutas son aproximadas. Las escenas en 3D siguen a los cronistas que estuvieron allí; donde
+          no dicen nada, el modelo lo indica. <a href="/capitulo-3/fuentes">Ver fuentes y decisiones del modelo</a>.
+        </p>
+        <p><a href="/">← Todos los capítulos</a> · <a href="/capitulo-4/">Capítulo 4: La Real Audiencia de Quito →</a></p>
+      </section>
+    </main>
+
+    <noscript><p class="noscript">Este recorrido necesita JavaScript para mostrar el mapa 3D.</p></noscript>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/",
+          "@scenes/engine": "/scenes/engine.js?v=21",
+          "@scenes/figures": "/scenes/figures.js?v=21",
+          "@scenes/cajamarca": "/scenes/cajamarca.js?v=21",
+          "@scenes/quito": "/scenes/quito.js?v=21",
+          "@scenes/tiocajas": "/scenes/tiocajas.js?v=21"
+        }
+      }
+    </script>
+    <script type="module" src="/capitulo-3/chapter.js?v=1"></script>
+  </body>
+</html>

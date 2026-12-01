@@ -461,7 +461,7 @@ export const leafTex = (seed = 14) =>
       g.fill();
     }
     for (let i = 0; i < 400; i++) {
-      g.fillStyle = "rgba(0,0,0,0.35)";
+      g.fillStyle = "rgba(90,90,90,0.3)";
       g.fillRect(r() * w, r() * h, 2 + r() * 3, 2 + r() * 3);
     }
   });
@@ -751,43 +751,267 @@ export function lumpy(geo, amount, seed = 1) {
   return geo;
 }
 
-// Each blob is split into a cluster of smaller lumpy clumps so the crown reads as foliage.
+// Foliage: leaf sprays drawn as clusters on a transparent canvas, near-white so instance colors
+// tint them. Cut out with alphaTest; clusters are dense enough that the far mipmaps stay above the
+// cutoff, so crowns stay solid at a distance and open up close.
+const foliageCache = new Map();
+export const foliageTex = (seed = 21, density = 1, leaf = 1) => {
+  const key = `${seed}|${density}|${leaf}`;
+  if (foliageCache.has(key)) return foliageCache.get(key);
+  const t = canvasTexture(256, 256, (g, w, h) => {
+    const r = rng(seed);
+    const dot = (x, y, rx, ry, a) => {
+      for (const ox of [-w, 0, w])
+        for (const oy of [-h, 0, h]) {
+          const X = x + ox;
+          const Y = y + oy;
+          if (X < -10 || X > w + 10 || Y < -10 || Y > h + 10) continue;
+          g.beginPath();
+          g.ellipse(X, Y, rx, ry, a, 0, Math.PI * 2);
+          g.fill();
+        }
+    };
+    const n = Math.round(26 * density);
+    for (let c = 0; c < n; c++) {
+      const cx = r() * w;
+      const cy = r() * h;
+      const R = 16 + r() * 22;
+      // Twigs first, mid-grey (never black), then the leaves over them.
+      g.strokeStyle = `hsl(30, 12%, ${42 + r() * 12}%)`;
+      g.lineWidth = 1.2;
+      for (let k = 0; k < 3; k++) {
+        const a = r() * 6.28;
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.lineTo(cx + Math.cos(a) * R * 0.9, cy + Math.sin(a) * R * 0.9);
+        g.stroke();
+      }
+      const m = Math.round(R * R * 0.55 / leaf);
+      for (let i = 0; i < m; i++) {
+        const a = r() * 6.28;
+        const d = Math.sqrt(r()) * R;
+        const l = 64 + r() * 36 - (d / R) * 8;
+        g.fillStyle = `hsl(${50 + r() * 30}, ${4 + r() * 10}%, ${l}%)`;
+        dot(cx + Math.cos(a) * d, cy + Math.sin(a) * d, (1.6 + r() * 2.2) * leaf, (0.8 + r() * 1.1) * leaf, a + (r() - 0.5));
+      }
+    }
+  });
+  foliageCache.set(key, t);
+  return t;
+};
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const Y_UP = V3(0, 1, 0);
+
+// A branch from a to b, open-ended; bark UVs follow its length.
+function limb(a, b, r0, r1, seg = 5) {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const len = d.length();
+  const g = new THREE.CylinderGeometry(r1, r0, len, seg, 1, true);
+  g.translate(0, len / 2, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y_UP, d.normalize()));
+  g.translate(a.x, a.y, a.z);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * len * 0.4);
+  return skyNormals(g);
+}
+
+// Tip normals toward the sky so bark in shade takes the sky fill instead of going black.
+function skyNormals(g, k = 0.55) {
+  const n = g.attributes.normal;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) {
+    v.set(n.getX(i), n.getY(i) + k, n.getZ(i)).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
+
+// Swollen bottle trunk (ceibo): a lathe profile, widest a third of the way up.
+function bottle(h, rBase, rMax, rTop, seg = 8) {
+  const pts = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    const bulge = Math.sin(Math.min(1, t / 0.75) * Math.PI) * (1 - t * 0.5);
+    pts.push(new THREE.Vector2(rTop + (rBase - rTop) * (1 - t) * (1 - t) + (rMax - rBase) * bulge * 0.9, -0.6 + t * (h + 0.6)));
+  }
+  const g = new THREE.LatheGeometry(pts, seg);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * h * 0.3);
+  return skyNormals(g);
+}
+
+// One leaf clump: a lumpy, flattened icosahedron with soft (spherical) normals tipped upward so
+// crowns shade from light tops to darker undersides without going black.
+function clump(x, y, z, rx, ry, rz, seed, { rough = 0.3, detail = 0, uvRep = 2.4, tone = 1 } = {}) {
+  const g = new THREE.IcosahedronGeometry(1, detail);
+  const r = rng(seed);
+  const pos = g.attributes.position;
+  const nor = g.attributes.normal;
+  const uv = g.attributes.uv;
+  const off = new Map();
+  const ra = r() * 6.28;
+  const ca = Math.cos(ra);
+  const sa = Math.sin(ra);
+  const n = new THREE.Vector3();
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const px = pos.getX(i);
+    const py = pos.getY(i);
+    const pz = pos.getZ(i);
+    const k = `${px.toFixed(3)},${py.toFixed(3)},${pz.toFixed(3)}`;
+    if (!off.has(k)) off.set(k, 1 + (r() - 0.5) * 2 * rough);
+    const f = off.get(k);
+    const qx = px * ca - pz * sa;
+    const qz = px * sa + pz * ca;
+    n.set(qx / rx, py / ry + 0.25 / ry, qz / rz).normalize();
+    pos.setXYZ(i, x + qx * f * rx, y + py * f * ry, z + qz * f * rz);
+    nor.setXYZ(i, n.x, n.y, n.z);
+    uv.setXY(i, uv.getX(i) * uvRep * Math.max(rx, rz) * 0.8, uv.getY(i) * uvRep * Math.max(ry, 0.6) * 0.8);
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = tone;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
+// Shade the merged crown: darker low and inside, lighter on top and at the rim.
+function shadeCrown(geo) {
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const pos = geo.attributes.position;
+  const col = geo.attributes.color;
+  const rMax = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 || 1;
+  const hy = bb.max.y - bb.min.y || 1;
+  for (let i = 0; i < pos.count; i++) {
+    const t = (pos.getY(i) - bb.min.y) / hy;
+    const rad = Math.min(1, Math.hypot(pos.getX(i), pos.getZ(i)) / rMax);
+    const s = Math.min(1, 0.58 + 0.32 * t + 0.14 * rad);
+    col.setXYZ(i, col.getX(i) * s, col.getY(i) * s, col.getZ(i) * s);
+  }
+  return geo;
+}
+
+// Grow a tree: trunk, primary limbs, forks, and leaf clumps at the twig ends. Returns geometries
+// in meters around the foot. All numbers are per-species shapes (see plantKind).
+function grow(o, seed) {
+  const r = rng(seed * 97 + 13);
+  const wood = [];
+  const leaf = [];
+  let cid = 0;
+  const leafAt = (p, s) => {
+    if (!o.leafR) return;
+    const nc = Math.floor(o.clumps) + (r() < o.clumps % 1 ? 1 : 0);
+    for (let j = 0; j < nc; j++) {
+      const R = o.leafR * s * (0.7 + r() * 0.6);
+      const a = r() * 6.28;
+      const d = j ? R * (0.5 + r() * 0.4) : 0;
+      leaf.push(clump(p.x + Math.cos(a) * d, p.y + (r() - 0.3) * R * o.flat * 0.7, p.z + Math.sin(a) * d, R * (0.85 + r() * 0.3), R * o.flat * (0.75 + r() * 0.5), R * (0.85 + r() * 0.3), seed * 1000 + cid++, { tone: 0.88 + r() * 0.12, rough: o.rough ?? 0.32 }));
+    }
+  };
+  const branch = (p, dir, len, rad, depth) => {
+    const q = p.clone().addScaledVector(dir, len);
+    wood.push(limb(p.clone().addScaledVector(dir, -rad * 1.5), q, rad, rad * 0.7, depth > 0 ? 5 : 4));
+    if (o.along && depth === o.along) leafAt(p.clone().lerp(q, 0.75), 0.9);
+    if (depth === 0) return leafAt(q, 1);
+    const nk = 2 + (r() < o.extra ? 1 : 0);
+    const side = V3(-dir.z, 0, dir.x);
+    if (side.lengthSq() < 1e-4) side.set(1, 0, 0);
+    side.normalize();
+    for (let k = 0; k < nk; k++) {
+      const sg = nk === 2 ? (k ? 1 : -1) : k - 1;
+      const d = dir
+        .clone()
+        .addScaledVector(side, sg * o.fork * (0.7 + r() * 0.6))
+        .add(V3((r() - 0.5) * 0.35, o.up + (r() - 0.5) * 0.25, (r() - 0.5) * 0.35))
+        .normalize();
+      branch(q, d, len * o.ratio * (0.75 + r() * 0.5), rad * 0.66, depth - 1);
+    }
+  };
+  const lean = V3((r() - 0.5) * o.lean, 1, (r() - 0.5) * o.lean).normalize();
+  const base = V3(0, -0.6, 0);
+  const top = base.clone().addScaledVector(lean, o.trunkH + 0.6);
+  if (o.bottle) wood.push(bottle(o.trunkH, o.trunkR * 1.3, o.bottle, o.trunkR * 0.55));
+  else if (o.trunkH > 0) wood.push(limb(base, top, o.trunkR, o.trunkR * 0.72, 7));
+  const a0 = r() * 6.28;
+  for (let k = 0; k < o.primaries; k++) {
+    const a = a0 + (k / o.primaries) * 6.28 + (r() - 0.5) * 0.9;
+    const el = o.angle * (0.8 + r() * 0.4);
+    const d = V3(Math.sin(el) * Math.cos(a), Math.cos(el), Math.sin(el) * Math.sin(a)).addScaledVector(lean, 0.15).normalize();
+    const start = o.stems
+      ? V3(Math.cos(a) * o.trunkR * 1.5, -0.3, Math.sin(a) * o.trunkR * 1.5)
+      : top.clone().addScaledVector(lean, -(o.trunkH * o.spreadStart * r()));
+    branch(start, d, o.len * (0.8 + r() * 0.4), o.trunkR * o.branchR, o.depth);
+  }
+  if (o.top) branch(top, lean.clone(), o.len * 0.7, o.trunkR * o.branchR * 0.8, o.depth - 1);
+  return { wood: merge(wood), leaf: leaf.length ? shadeCrown(merge(leaf)) : null };
+}
+
+// Clumped crown for kinds without a grown frame (mangrove, generic shrubs).
 const crownGeo = (blobs, seed) => {
   const r = rng(seed * 31 + 7);
   const out = [];
   blobs.forEach(([x, y, z, rx, ry, rz], k) => {
-    const n = 3;
-    for (let j = 0; j < n; j++) {
-      const a = (j / n) * Math.PI * 2 + r();
-      const b = lumpy(new THREE.IcosahedronGeometry(1, 0), 0.25, seed + k * 10 + j);
-      b.deleteAttribute("uv");
-      const f = 0.55 + r() * 0.2;
-      out.push(at(b, x + Math.cos(a) * rx * 0.45, y + (r() - 0.3) * ry * 0.5, z + Math.sin(a) * rz * 0.45, r(), r() * 3, 0, rx * f, ry * (0.8 + r() * 0.3), rz * f));
+    for (let j = 0; j < 5; j++) {
+      const a = (j / 5) * Math.PI * 2 + r();
+      const f = 0.5 + r() * 0.2;
+      out.push(clump(x + Math.cos(a) * rx * 0.5, y + (r() - 0.3) * ry * 0.5, z + Math.sin(a) * rz * 0.5, rx * f, ry * (0.7 + r() * 0.3), rz * f, seed + k * 10 + j, { tone: 0.88 + r() * 0.12 }));
     }
-    const c = lumpy(new THREE.IcosahedronGeometry(1, 1), 0.3, seed + k * 10 + 9);
-    c.deleteAttribute("uv");
-    out.push(at(c, x, y + ry * 0.25, z, 0, 0, 0, rx * 0.6, ry * 0.8, rz * 0.6));
+    out.push(clump(x, y + ry * 0.3, z, rx * 0.55, ry * 0.75, rz * 0.55, seed + k * 10 + 9));
   });
-  return merge(out);
+  return shadeCrown(merge(out));
 };
 const trunkGeo = (list) => merge(list.map((g) => (g.deleteAttribute("uv"), g)));
 
-// Plant kinds: parts with geometry in meters; `leaf: true` parts take per-instance colors.
+// Species shapes (meters). Heights and forms from field guides of the dry coast and the Andes;
+// the frames are an estimate (see each chapter's fuentes.html).
+const SHAPES = {
+  // Algarrobo (Prosopis juliflora / pallida): short, often leaning trunk forking low into heavy
+  // limbs; wide, flat, irregular crown of fine leaflets. 5-9 m tall, crowns 8-12 m.
+  algarrobo: { trunkH: 1.4, trunkR: 0.2, lean: 0.5, primaries: 3, angle: 1.0, len: 2.3, depth: 2, ratio: 0.8, fork: 0.6, up: -0.12, extra: 0.35, branchR: 0.7, spreadStart: 0.3, leafR: 1.45, clumps: 1.4, flat: 0.55, foliage: "fine", bark: 0xa8957e, along: 1 },
+  // Ceibo (Ceiba trichistandra): swollen green-grey bottle trunk, a few thick near-horizontal limbs
+  // at the top, crown flat and open; leafless much of the dry season.
+  ceibo: { trunkH: 8.5, trunkR: 0.42, bottle: 1.05, lean: 0.08, primaries: 5, angle: 1.2, len: 3.4, depth: 2, ratio: 0.72, fork: 0.5, up: 0.22, extra: 0.3, branchR: 0.55, spreadStart: 0.12, leafR: 1.1, clumps: 1, flat: 0.55, foliage: "sparse", bark: 0xc4cfb0 },
+  // Palo santo (Bursera graveolens): small tree, smooth pale grey bark, ascending branches,
+  // sparse crown, bare in the dry season.
+  paloSanto: { trunkH: 2.0, trunkR: 0.14, lean: 0.25, primaries: 3, angle: 0.5, len: 1.9, depth: 2, ratio: 0.78, fork: 0.5, up: 0.25, extra: 0.3, branchR: 0.75, spreadStart: 0.35, leafR: 0.85, clumps: 1, flat: 0.7, foliage: "sparse", bark: 0xf0ece2 },
+  // Muyuyo (Cordia lutea): many-stemmed shrub 2-4 m, rounded and fairly dense.
+  muyuyo: { trunkH: 0, trunkR: 0.07, stems: true, lean: 0.2, primaries: 5, angle: 0.55, len: 1.0, depth: 1, ratio: 0.8, fork: 0.5, up: 0.15, extra: 0.3, branchR: 0.8, spreadStart: 0, leafR: 1.0, clumps: 1.6, flat: 0.75, foliage: "dense", bark: 0xa08e78 },
+  // Quishuar (Buddleja incana): Andean tree 5-10 m, rounded dense crown of dark leaves.
+  quishuar: { trunkH: 2.2, trunkR: 0.2, lean: 0.25, primaries: 4, angle: 0.6, len: 2.0, depth: 2, ratio: 0.75, fork: 0.5, up: 0.2, extra: 0.3, branchR: 0.7, spreadStart: 0.3, leafR: 1.3, clumps: 1.5, flat: 0.75, foliage: "dense", bark: 0xa08e78, along: 1 },
+  // Tall humid-forest tree: clear bole, crown of big clumps high up.
+  rain: { trunkH: 12, trunkR: 0.4, lean: 0.1, primaries: 3, angle: 0.8, len: 4.4, depth: 2, ratio: 0.72, fork: 0.6, up: 0.1, extra: 0.3, branchR: 0.5, spreadStart: 0.15, leafR: 3.3, clumps: 1.6, flat: 0.6, foliage: "dense", bark: 0xc4b8a6 },
+};
+
+// Plant kinds: parts with geometry in meters; `leaf: true` parts take per-instance colors,
+// `foliage` parts are cut-out leaf clumps.
 export function plantKind(name, seed = 1) {
   const bark = new THREE.MeshStandardMaterial({ color: 0x6b5640, roughness: 0.95 });
   const leaves = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
-  if (name === "dry")
-    // Dry coastal forest: low, spreading trees with umbrella crowns (algarrobo, ceibo type).
-    return [
-      { geo: trunkGeo([at(cyl(0.14, 0.24, 3.2, 6), 0, 1.6, 0), at(cyl(0.06, 0.1, 2.2, 5), 0.6, 3.4, 0, 0, 0, -0.6), at(cyl(0.06, 0.1, 2.2, 5), -0.5, 3.3, 0.2, 0.2, 0, 0.6)]), mat: bark },
-      { geo: crownGeo([[0, 4.3, 0, 2.6, 0.9, 2.3], [1.4, 4.0, 0.6, 1.6, 0.8, 1.5], [-1.3, 4.1, -0.5, 1.7, 0.8, 1.6]], seed), mat: leaves, leaf: true },
-    ];
-  if (name === "ceibo")
-    // Ceibo: thick green-grey bottle trunk, sparse crown.
-    return [
-      { geo: trunkGeo([at(cyl(0.35, 0.7, 7, 8), 0, 3.5, 0), at(cyl(0.1, 0.2, 4, 5), 1.2, 7.5, 0, 0, 0, -0.7), at(cyl(0.1, 0.2, 4, 5), -1.1, 7.3, 0.3, 0.2, 0, 0.7)]), mat: new THREE.MeshStandardMaterial({ color: 0x7d8a72, roughness: 0.9 }) },
-      { geo: crownGeo([[0, 9, 0, 3.6, 1.2, 3.2], [2.4, 8.6, 0.6, 2, 1, 2]], seed), mat: leaves, leaf: true },
-    ];
+  if (name === "dry") name = "algarrobo";
+  if (SHAPES[name]) {
+    const o = SHAPES[name];
+    const t = grow(o, seed);
+    const parts = [{ geo: t.wood, mat: new THREE.MeshStandardMaterial({ color: o.bark, roughness: 0.92, emissive: new THREE.Color(o.bark).multiplyScalar(0.06) }) }];
+    if (t.leaf) parts.push({ geo: t.leaf, mat: leaves, leaf: true, foliage: o.foliage });
+    return parts;
+  }
+  if (name === "cactus")
+    // Candelabro (Armatocereus cartwrightianus): ribbed columns branching upward, 3-6 m.
+    return (() => {
+      const r = rng(seed * 7 + 3);
+      const col = (a, b, rad) => limb(a, b, rad, rad * 0.95, 7);
+      const g = [col(V3(0, -0.6, 0), V3(0, 2.2 + r() * 1.2, 0), 0.16)];
+      const n = 3 + ((r() * 3) | 0);
+      for (let k = 0; k < n; k++) {
+        const a = r() * 6.28;
+        const h = 0.9 + r() * 1.4;
+        const out = 0.5 + r() * 0.4;
+        const p0 = V3(0, h, 0);
+        const p1 = V3(Math.cos(a) * out, h + 0.25, Math.sin(a) * out);
+        g.push(col(p0, p1, 0.12), col(p1, V3(p1.x * 1.05, h + 1.4 + r() * 1.6, p1.z * 1.05), 0.12));
+      }
+      return [{ geo: merge(g), mat: new THREE.MeshStandardMaterial({ color: 0xb4c49a, roughness: 0.75 }), ribs: true }];
+    })();
   if (name === "mangrove")
     // Red mangrove: arching prop roots, dense dark crown.
     return [
@@ -801,13 +1025,7 @@ export function plantKind(name, seed = 1) {
         ]),
         mat: new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: 0.95 }),
       },
-      { geo: crownGeo([[0, 7, 0, 3.4, 2, 3.2], [2, 6.4, 1, 2.2, 1.6, 2], [-2, 6.6, -1, 2.3, 1.6, 2.1]], seed), mat: leaves, leaf: true },
-    ];
-  if (name === "rain")
-    // Tall humid-forest tree.
-    return [
-      { geo: trunkGeo([at(cyl(0.3, 0.5, 15, 7), 0, 7.5, 0), at(cyl(0.1, 0.18, 5, 5), 1.6, 14, 0, 0, 0, -0.8)]), mat: new THREE.MeshStandardMaterial({ color: 0x8c8172, roughness: 0.9 }) },
-      { geo: crownGeo([[0, 17, 0, 5, 2.4, 4.6], [3.4, 15.6, 1.4, 3, 1.8, 2.8], [-3, 16, -1.6, 3.2, 1.8, 3]], seed), mat: leaves, leaf: true },
+      { geo: crownGeo([[0, 7, 0, 3.4, 2, 3.2], [2, 6.4, 1, 2.2, 1.6, 2], [-2, 6.6, -1, 2.3, 1.6, 2.1]], seed), mat: leaves, leaf: true, foliage: "dense" },
     ];
   if (name === "palm")
     return [
@@ -825,7 +1043,7 @@ export function plantKind(name, seed = 1) {
         leaf: true,
       },
     ];
-  if (name === "shrub") return [{ geo: crownGeo([[0, 0.7, 0, 1.2, 0.8, 1.1], [0.8, 0.5, 0.3, 0.8, 0.6, 0.8]], seed), mat: leaves, leaf: true }];
+  if (name === "shrub") return [{ geo: crownGeo([[0, 0.7, 0, 1.2, 0.8, 1.1], [0.8, 0.5, 0.3, 0.8, 0.6, 0.8]], seed), mat: leaves, leaf: true, foliage: "dense" }];
   if (name === "tussock")
     // Páramo bunch grass (ichu): a fountain of stiff blades.
     return [
@@ -863,16 +1081,42 @@ export function plantKind(name, seed = 1) {
   throw new Error("unknown plant " + name);
 }
 
+// Several differently grown individuals of one kind, for variety.
+export const plantKinds = (name, seed = 1, n = 3) => Array.from({ length: n }, (_, k) => plantKind(name, seed + k * 17));
+
+const FOLIAGE = { fine: [31, 1.05, 0.7], dense: [32, 1.1, 1], sparse: [33, 0.62, 0.9] };
+const ribTex = () =>
+  canvasTexture(64, 64, (g, w, h) => {
+    for (let x = 0; x < w; x++) {
+      const l = 80 + Math.cos((x / w) * Math.PI * 2 * 4) * 14;
+      g.fillStyle = `hsl(80, 8%, ${l}%)`;
+      g.fillRect(x, 0, 1, h);
+    }
+  });
+
 // Instanced plants seated on the terrain. items: [{ x, z, s, rot, color }]
+// kind: parts from plantKind, or an array of them (plantKinds) to spread items over variants.
 export function plants(site, parent, kind, items, { shadow = true, sink = 0.3 } = {}) {
   shadow = shadow && items.length <= 400;
+  if (Array.isArray(kind[0])) {
+    const subs = kind.map((k, v) => plants(site, parent, k, items.filter((_, i) => i % kind.length === v), { shadow, sink }));
+    return { meshes: subs.flatMap((s) => s.meshes), seat: () => subs.map((s) => s.seat()).every(Boolean) };
+  }
   const leafTexture = leafTex(7);
   const barkTexture = woodTex(21, "#bdb3a6");
   const meshes = kind.map((p) => {
     const mat = p.mat.clone();
-    if (p.leaf) mat.map = leafTexture;
+    if (p.foliage) {
+      mat.map = foliageTex(...FOLIAGE[p.foliage]);
+      mat.alphaTest = 0.3;
+      mat.side = THREE.DoubleSide;
+      mat.vertexColors = !!p.geo.attributes.color;
+      mat.emissive = new THREE.Color(0x0c0f07); // a little lift so backlit crowns stay green, not black
+    } else if (p.leaf) mat.map = leafTexture;
+    else if (p.ribs) mat.map = ribTex();
     else if (!mat.map) mat.map = barkTexture;
-    const m = new THREE.InstancedMesh(p.geo, mat, items.length);
+    const m = new THREE.InstancedMesh(p.geo, mat, Math.max(1, items.length));
+    m.count = items.length;
     m.castShadow = shadow;
     m.receiveShadow = true;
     m.frustumCulled = false;
@@ -880,7 +1124,7 @@ export function plants(site, parent, kind, items, { shadow = true, sink = 0.3 } 
     parent.add(m);
     return m;
   });
-  // Merged plant geometry has no UVs; project them from position so the textures show.
+  // Merged plant geometry without UVs gets them projected from position so the textures show.
   for (const [k, p] of kind.entries()) {
     if (p.geo.attributes.uv) continue;
     const pos = p.geo.attributes.position;
@@ -923,15 +1167,23 @@ export function scatter(rand, n, fn, test = () => true, tries = 40) {
 
 // ---- Fire and smoke -------------------------------------------------------------
 
-const puffTex = () =>
-  canvasTexture(64, 64, (g, w, h) => {
-    const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    grad.addColorStop(0, "rgba(190,184,176,0.8)");
-    grad.addColorStop(0.5, "rgba(160,154,146,0.35)");
-    grad.addColorStop(1, "rgba(150,144,136,0)");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, w, h);
-  });
+// Thin smoke: a soft, ragged wisp, grey, mostly transparent. Several variants so puffs differ.
+const wispTex = (seed) =>
+  canvasTexture(128, 128, (g, w, h) => {
+    const r = rng(seed);
+    for (let i = 0; i < 26; i++) {
+      const t = r();
+      const x = w / 2 + Math.sin(t * 5 + seed) * w * 0.12 + (r() - 0.5) * w * 0.25;
+      const y = h * (0.2 + t * 0.6);
+      const rad = w * (0.1 + r() * 0.18);
+      const grad = g.createRadialGradient(x, y, 0, x, y, rad);
+      const l = 150 + r() * 40;
+      grad.addColorStop(0, `rgba(${l},${l - 3},${l - 8},0.16)`);
+      grad.addColorStop(1, `rgba(${l},${l - 3},${l - 8},0)`);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+    }
+  }, { srgb: true });
 const flameTex = () =>
   canvasTexture(64, 64, (g, w, h) => {
     const grad = g.createRadialGradient(w / 2, h * 0.6, 0, w / 2, h * 0.6, w / 2);
@@ -942,11 +1194,17 @@ const flameTex = () =>
     g.fillRect(0, 0, w, h);
   });
 
-// Small cooking or work fires with a thin column of smoke. pts: [[x, z], ...]
+// Small cooking or work fires with a thin wisp of smoke. pts: [[x, z], ...]
+// Smoke is normal-blended grey (no additive glow), depth-tested so roofs in front hide it, and
+// fades in at the fire and out as it spreads and drifts downwind.
 export function hearths(site, pts, { height = 22, glow = 1, smoke = 1 } = {}) {
   const group = new THREE.Group();
   site.root.add(group);
-  const smokeT = puffTex();
+  const wisps = [1, 2, 3].map((k) => {
+    const t = wispTex(k * 11);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+  });
   const fireT = flameTex();
   const r = rng(77);
   const items = [];
@@ -954,20 +1212,24 @@ export function hearths(site, pts, { height = 22, glow = 1, smoke = 1 } = {}) {
   const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.13, 0), new THREE.MeshStandardMaterial({ color: 0x5c554c, roughness: 1 }), pts.length * 7);
   stones.castShadow = true;
   group.add(stones);
+  const N = Math.round(12 * smoke);
   for (const p of pts) {
     const f = billboard(fireT, { blending: THREE.AdditiveBlending });
     f.userData.p = p;
     group.add(f);
     items.push({ s: f, fire: true, p, t: r() * 10 });
-    for (let k = 0; k < 8 * smoke; k++) {
-      const s = billboard(smokeT);
+    for (let k = 0; k < N; k++) {
+      const s = billboard(wisps[k % 3], { color: new THREE.Color().setHSL(0.08, 0.05, 0.62 + r() * 0.1), opacity: 0 });
+      s.renderOrder = 2;
       group.add(s);
-      items.push({ s, p, life: k / 8, speed: 0.08 + r() * 0.05, drift: (r() - 0.5) * 2 });
+      items.push({ s, p, life: k / N, speed: 0.07 + r() * 0.04, sway: r() * 6.28, side: (r() - 0.5) * 1.5, w: 0.8 + r() * 0.5 });
     }
   }
   const m = new THREE.Matrix4();
+  let time = 0;
   site.onUpdate((dt) => {
     if (!group.visible) return;
+    time += dt;
     faceCamera(site, group);
     let si = 0;
     for (const p of pts) {
@@ -984,16 +1246,21 @@ export function hearths(site, pts, { height = 22, glow = 1, smoke = 1 } = {}) {
       if (q.fire) {
         q.t += dt;
         const k = (0.85 + Math.sin(q.t * 11) * 0.08 + Math.sin(q.t * 27) * 0.06) * glow;
-        q.s.position.set(q.p[0], y + 0.45 * k, q.p[1]);
-        q.s.scale.set(1.1 * k, 1.2 * k, 1);
+        q.s.position.set(q.p[0], y + 0.4 * k, q.p[1]);
+        q.s.scale.set(0.9 * k, 1.0 * k, 1);
         continue;
       }
       q.life += dt * q.speed;
       if (q.life > 1) q.life -= 1;
-      q.s.position.set(q.p[0] + q.drift * q.life + q.life * q.life * 6, y + 1 + q.life * height, q.p[1] + q.life * 2);
-      const sc = 1.2 + q.life * 7;
-      q.s.scale.set(sc, sc, 1);
-      q.s.material.opacity = Math.min(1, (1 - q.life) * 1.2) * Math.min(1, q.life * 5) * 0.8;
+      const L = q.life;
+      // Rises fast near the fire, slows and bends downwind (light breeze from the southwest).
+      const rise = Math.sqrt(L) * height;
+      const wobble = Math.sin(time * 0.7 + q.sway + L * 5) * (0.3 + L * 2.2);
+      q.s.position.set(q.p[0] + L * L * height * 0.5 + wobble + q.side * L, y + 1.2 + rise, q.p[1] - L * height * 0.3 + q.side * L * 0.5);
+      const wid = (0.5 + L * 5) * q.w;
+      q.s.scale.set(wid, wid * (1.9 - L * 0.7), 1);
+      q.s.rotation.z = Math.sin(q.sway + time * 0.2) * 0.3;
+      q.s.material.opacity = Math.min(1, L * 8) * Math.pow(1 - L, 1.5) * 0.7;
     }
   });
   return group;

@@ -4,7 +4,7 @@
 // Peruvian armies of the 1820s; see /capitulo-6/fuentes.
 import * as THREE from "three";
 import { canvasTexture, rng, billboard, faceCamera } from "@scenes/engine";
-import { at, cyl, sph, cap, merge, clothTexture } from "@scenes/figures";
+import { at, cyl, sph, cap, merge, bar, lathe, clothTexture } from "@scenes/figures";
 
 // ---- Textures --------------------------------------------------------------
 
@@ -267,62 +267,131 @@ export function soldierParts({ pose = "shoulder", hat = "shako" } = {}) {
   ];
 }
 
-// Horse (about 1.45 m at the withers) and rider. hat: "shako" | "bicorne" | "tophat"; lance: bool.
+// ---- Horse and rider (same build as the horse in figures.js) ------------------
+// A horse of about 1.45 m at the withers: barrel, chest and rump, arched neck, head with jowl and
+// muzzle, ears, jointed legs (forearm, knee, cannon; gaskin, hock, cannon) and hooves. Crowd rigs
+// it as a four-legged animal (legs, head and neck, tail), so legs must stay separate pieces.
+// The rider sits on the saddle (seat ~1.5 m); his boots end well above the horse's belly so the
+// rig never takes them for legs. Reins run from the bit to the left hand.
+const horseCoatTex = () =>
+  canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, w, h);
+    const r = rng(23);
+    for (let i = 0; i < 2600; i++) {
+      g.fillStyle = r() < 0.55 ? `rgba(0,0,0,${r() * 0.07})` : `rgba(255,255,255,${r() * 0.07})`;
+      g.fillRect(r() * w, r() * h, 1, 2 + r() * 4);
+    }
+  });
+function horseGeo(leftHand) {
+  const coat = [];
+  const dark = [];
+  const tack = [];
+  for (const s of [-1, 1]) {
+    coat.push(
+      bar([s * 0.15, 1.02, 0.56], [s * 0.15, 0.52, 0.6], 0.078, 0.05, 6, true),
+      at(sph(0.055, 5, 4), s * 0.15, 0.52, 0.6),
+      bar([s * 0.15, 0.52, 0.6], [s * 0.15, 0.09, 0.62], 0.04, 0.037, 5, true),
+      bar([s * 0.165, 1.08, -0.55], [s * 0.165, 0.58, -0.72], 0.105, 0.055, 6, true),
+      at(sph(0.058, 5, 4), s * 0.165, 0.58, -0.72),
+      bar([s * 0.165, 0.58, -0.72], [s * 0.165, 0.09, -0.64], 0.042, 0.038, 5, true),
+    );
+    // Hooves, and the ears.
+    dark.push(at(cyl(0.045, 0.058, 0.1, 6), s * 0.15, 0.05, 0.62), at(cyl(0.047, 0.06, 0.1, 6), s * 0.165, 0.05, -0.64));
+    coat.push(at(new THREE.ConeGeometry(0.03, 0.11, 4), s * 0.05, 1.92, 0.98, 0.15, 0, -s * 0.15));
+    // Reins from the bit to the left hand; cheek straps of the bridle.
+    tack.push(bar([s * 0.062, 1.56, 1.36], leftHand, 0.008, 0.008, 3), bar([s * 0.072, 1.56, 1.36], [s * 0.07, 1.86, 1.04], 0.01, 0.01, 3));
+  }
+  coat.push(
+    at(sph(0.5, 10, 7), 0, 1.12, 0, 0, 0, 0, 0.6, 0.66, 1.45), // barrel
+    at(sph(0.36, 8, 6), 0, 1.2, 0.55, 0, 0, 0, 0.85, 0.95, 0.8), // chest and shoulders
+    at(sph(0.38, 8, 6), 0, 1.2, -0.55, 0, 0, 0, 0.88, 0.9, 0.85), // rump
+    bar([0, 1.3, 0.64], [0, 1.78, 1.0], 0.2, 0.12, 7), // neck
+    bar([0, 1.84, 1.02], [0, 1.52, 1.42], 0.1, 0.065, 6), // head
+    at(sph(0.1, 6, 4), 0, 1.75, 1.09, 0, 0, 0, 0.72, 0.9, 1.0), // jowl
+    at(sph(0.075, 6, 4), 0, 1.5, 1.43, 0, 0, 0, 0.9, 1, 1.1), // muzzle
+  );
+  dark.push(
+    at(new THREE.BoxGeometry(0.05, 0.13, 0.58), 0, 1.68, 0.76, -0.9, 0, 0), // mane
+    at(new THREE.BoxGeometry(0.04, 0.12, 0.08), 0, 1.86, 1.08, -0.4, 0, 0), // forelock
+    bar([0, 1.33, -0.9], [0, 1.25, -1.04], 0.055, 0.05, 6), // dock
+    bar([0, 1.26, -1.0], [0, 0.66, -1.2], 0.05, 0.1, 6), // tail
+  );
+  tack.push(
+    at(new THREE.BoxGeometry(0.44, 0.1, 0.62), 0, 1.47, -0.05), // saddle
+    at(new THREE.BoxGeometry(0.3, 0.12, 0.06), 0, 1.55, 0.24), // pommel
+    at(new THREE.BoxGeometry(0.34, 0.1, 0.05), 0, 1.54, -0.33, -0.2, 0, 0), // cantle
+    at(new THREE.CylinderGeometry(1, 1, 0.07, 10, 1, true), 0, 1.12, 0.22, Math.PI / 2, 0, 0, 0.3, 1, 0.33), // girth
+    at(new THREE.TorusGeometry(0.075, 0.01, 3, 8), 0, 1.55, 1.36, Math.PI / 2 - 0.9, 0, 0, 1, 1.25, 1), // noseband
+    at(new THREE.TorusGeometry(0.1, 0.01, 3, 8), 0, 1.84, 1.04, 0, Math.PI / 2, 0, 1, 0.8, 1), // headstall
+  );
+  return { coat, dark, tack };
+}
+// Shabraque (saddle cloth) under the saddle, in the rider's uniform colour: a top panel and two
+// flaps that follow the barrel down the sides.
+const shabraque = () => [
+  at(new THREE.BoxGeometry(0.5, 0.025, 0.74), 0, 1.428, -0.08),
+  ...[-1, 1].map((s) => at(new THREE.BoxGeometry(0.02, 0.24, 0.66), s * 0.27, 1.33, -0.08, 0, 0, s * 0.42)),
+];
+// Rider's head at height y (skull centre): neck, skull, jaw, nose; and hair.
+const riderHead = (y) => [
+  bar([0, y - 0.15, -0.01], [0, y - 0.05, 0.0], 0.05, 0.046, 6, true),
+  at(sph(0.098, 7, 5), 0, y, 0.0, 0, 0, 0, 0.9, 1.08, 1.0),
+  at(sph(0.066, 5, 3), 0, y - 0.058, 0.035, 0, 0, 0, 0.92, 0.8, 1.0),
+  at(new THREE.ConeGeometry(0.019, 0.045, 4), 0, y - 0.012, 0.1, Math.PI / 2, Math.PI / 4, 0),
+];
+const riderHair = (y) => [at(cap(0.103), 0, y + 0.006, -0.008, 0, 0, 0, 0.92, 1.04, 1.04)];
+// Seated rider: coat body and sleeves, thighs astride, boots; hands from `hands` [left, right].
+// rightElbow lets the right arm reach a lance or a raised sword.
+function riderGeo(hands, rightElbow) {
+  const elbows = [[-0.235, 1.74, 0.04], rightElbow ?? [0.235, 1.74, 0.04]];
+  const body = [lathe([[0.15, 1.5], [0.168, 1.62], [0.172, 1.78], [0.185, 1.9], [0.155, 1.99], [0.07, 2.04]], 8, 0.75)];
+  const legs = [];
+  const boots = [];
+  const skin = [];
+  [-1, 1].forEach((s, k) => {
+    const sh = [s * 0.19, 1.94, -0.04];
+    body.push(bar(sh, elbows[k], 0.052, 0.046, 6, true), at(sph(0.046, 5, 4), ...elbows[k]), bar(elbows[k], hands[k], 0.044, 0.037, 6, true));
+    skin.push(at(sph(1, 5, 3), ...hands[k], 0, 0, 0, 0.034, 0.045, 0.05));
+    legs.push(bar([s * 0.1, 1.58, -0.02], [s * 0.25, 1.48, 0.3], 0.075, 0.062, 6));
+    boots.push(bar([s * 0.25, 1.5, 0.3], [s * 0.26, 1.08, 0.2], 0.058, 0.05, 6), at(new THREE.BoxGeometry(0.09, 0.07, 0.22), s * 0.26, 1.06, 0.26));
+  });
+  // Short coat tails over the cantle.
+  body.push(at(new THREE.BoxGeometry(0.28, 0.2, 0.04), 0, 1.5, -0.2, 0.5, 0, 0));
+  return { body, legs, boots, skin };
+}
+
+// Horse and rider. tint: coat colour; tint2: the rider's uniform. hat: "shako" | "bicorne" | "tophat";
+// lance: a lance held forward in the right hand (lancers); sabre: a sabre in its scabbard at the left hip.
 export function riderParts({ hat = "shako", lance = false, sabre = true } = {}) {
-  const legs = [[-0.17, 0.5], [0.17, 0.5], [-0.17, -0.52], [0.17, -0.52]];
+  const HY = 2.14; // rider's skull centre
+  const lh = [-0.12, 1.66, 0.34];
+  const rh = lance ? [0.28, 1.8, 0.3] : [0.13, 1.66, 0.34];
+  const { coat, dark, tack } = horseGeo(lh);
+  const rider = riderGeo([lh, rh], lance ? [0.27, 1.72, 0.0] : null);
   const hatGeo =
     hat === "bicorne"
-      ? [at(new THREE.BoxGeometry(0.42, 0.14, 0.08), 0, 2.4, -0.05), at(cyl(0.1, 0.1, 0.06, 6), 0, 2.33, -0.05)]
+      ? // Worn crosswise ("en bataille"), as in the portraits of the period.
+        [at(cyl(0.21, 0.21, 0.04, 8), 0, HY + 0.1, 0, 0, 0, 0, 1, 1, 0.38), at(sph(0.105, 8, 5), 0, HY + 0.11, 0, 0, 0, 0, 1.1, 1.4, 0.55)]
       : hat === "tophat"
-        ? [at(cyl(0.09, 0.1, 0.2, 6), 0, 2.45, -0.05), at(cyl(0.16, 0.16, 0.012, 6), 0, 2.35, -0.05)]
-        : [at(cyl(0.12, 0.105, 0.2, 6), 0, 2.45, -0.05), at(new THREE.BoxGeometry(0.2, 0.015, 0.09), 0, 2.36, 0.06, 0.25)];
+        ? [at(cyl(0.09, 0.1, 0.2, 7), 0, HY + 0.17, -0.005), at(cyl(0.16, 0.16, 0.012, 8), 0, HY + 0.07, -0.005)]
+        : [at(cyl(0.118, 0.104, 0.2, 7), 0, HY + 0.14, -0.005), at(new THREE.BoxGeometry(0.2, 0.015, 0.09), 0, HY + 0.05, 0.1, 0.25), at(sph(0.03, 5, 4), 0, HY + 0.27, 0.09, 0, 0, 0, 1, 1.8, 1)];
+  const steel = [at(new THREE.BoxGeometry(0.01, 0.01, 0.01), 0, 1.1, 0)];
+  if (lance) {
+    // About 3.2 m, carried forward and up (couched for the charge); butt behind the hand.
+    const d = new THREE.Vector3(0.005, 0.45, 0.89).normalize();
+    const p = (t) => [rh[0] + d.x * t, rh[1] + d.y * t, rh[2] + d.z * t];
+    steel.push(bar(p(-1.0), p(2.2), 0.017, 0.014, 5), at(new THREE.ConeGeometry(0.024, 0.22, 4), ...p(2.3), Math.atan2(d.z, d.y), 0, 0));
+  }
+  if (sabre) steel.push(bar([-0.2, 1.62, -0.04], [-0.3, 1.0, -0.38], 0.02, 0.016, 4));
   return [
-    {
-      // Horse body (tint): coat colour.
-      geo: merge([
-        at(sph(0.5, 7, 5), 0, 1.13, 0, 0, 0, 0, 0.62, 0.72, 1.55),
-        at(cyl(0.14, 0.2, 0.75, 7), 0, 1.5, 0.72, -0.7, 0, 0),
-        at(new THREE.BoxGeometry(0.2, 0.24, 0.58), 0, 1.72, 1.05, 0.65, 0, 0),
-        ...legs.map(([x, z]) => at(cyl(0.05, 0.06, 0.95, 5), x, 0.48, z)),
-      ]),
-      mat: std({ color: 0xffffff, roughness: 0.55 }),
-      tint: true,
-    },
-    {
-      // Mane, tail, hooves, saddle cloth and bridle.
-      geo: merge([
-        at(new THREE.BoxGeometry(0.05, 0.12, 0.6), 0, 1.66, 0.68, -0.7, 0, 0),
-        at(cyl(0.05, 0.09, 0.7, 5), 0, 0.95, -0.82, 0.35, 0, 0),
-        ...legs.map(([x, z]) => at(cyl(0.065, 0.065, 0.08, 5), x, 0.04, z)),
-        at(new THREE.BoxGeometry(0.66, 0.04, 0.7), 0, 1.47, -0.05),
-      ]),
-      mat: std({ color: 0x15100c, roughness: 0.8 }),
-    },
-    {
-      // Rider's coat and trousers (tint2).
-      geo: merge([
-        at(cyl(0.16, 0.18, 0.55, 6), 0, 1.88, -0.05),
-        at(cyl(0.065, 0.06, 0.62, 5), -0.24, 1.4, 0.05, 0.3, 0, 0.22),
-        at(cyl(0.065, 0.06, 0.62, 5), 0.24, 1.4, 0.05, 0.3, 0, -0.22),
-        at(cyl(0.045, 0.05, 0.5, 5), -0.21, 1.8, 0.15, -0.6, 0, 0.15),
-        at(cyl(0.045, 0.05, 0.5, 5), 0.21, 1.8, 0.15, -0.6, 0, -0.15),
-      ]),
-      mat: cloth(),
-      tint2: true,
-    },
-    {
-      geo: merge([at(cyl(0.045, 0.05, 0.1, 5), 0, 2.2, -0.05), at(sph(0.1, 6, 4), 0, 2.29, -0.05, 0, 0, 0, 1, 1.15, 1)]),
-      mat: std({ color: 0xffffff, roughness: 0.7 }),
-      skin: true,
-    },
-    { geo: merge([...hatGeo, at(new THREE.BoxGeometry(0.08, 0.3, 0.2), -0.27, 1.15, 0.06), at(new THREE.BoxGeometry(0.08, 0.3, 0.2), 0.27, 1.15, 0.06)]), mat: std({ color: 0x15120e, roughness: 0.6 }) },
-    {
-      geo: merge([
-        ...(lance ? [at(cyl(0.015, 0.02, 3.2, 5), 0.3, 2.3, 0.5, 1.1, 0, 0), at(cyl(0.001, 0.03, 0.25, 4), 0.3, 2.95, 1.94, 1.1, 0, 0)] : []),
-        ...(sabre ? [at(new THREE.BoxGeometry(0.025, 0.85, 0.04), -0.3, 1.55, -0.1, 0.5, 0, 0)] : []),
-      ].concat([at(new THREE.BoxGeometry(0.01, 0.01, 0.01), 0, 0, 0)])),
-      mat: metal(),
-    },
+    { geo: merge(coat), mat: std({ map: horseCoatTex(), roughness: 0.6 }), tint: true },
+    { geo: merge(dark), mat: std({ color: 0x15100c, roughness: 0.8 }) },
+    { geo: merge([...rider.body, ...rider.legs, ...shabraque()]), mat: cloth(), tint2: true },
+    { geo: merge([...riderHead(HY), ...rider.skin]), mat: std({ color: 0xffffff, roughness: 0.7 }), skin: true },
+    { geo: merge([...hatGeo, ...rider.boots, ...riderHair(HY)]), mat: std({ color: 0x15120e, roughness: 0.6 }) },
+    { geo: merge(steel), mat: metal() },
+    { geo: merge(tack), mat: std({ color: 0x3a2314, roughness: 0.65, side: THREE.DoubleSide }) },
   ];
 }
 
@@ -888,4 +957,35 @@ export function maxDrape(site, ground, spacing, lift = 1.8) {
     geo.computeVertexNormals();
     return ok;
   };
+}
+
+// ---- Musket fire --------------------------------------------------------------
+// Crowd action 2 (figures.js) plays a recoil once per cycle of fract(t * 0.23 + seed) per man,
+// each on his own phase, so men fire at will rather than all at once. fireAtWill picks about
+// rate / 0.23 men among instances [from, from + n) so the line fires ~rate shots a second, and
+// clears the action for everyone else; eachShot calls fn(i) on the frame a man's recoil starts,
+// so the smoke and flash come out of the musket that kicked.
+const FIRE_HZ = 0.23;
+const shotPhase = (c, i) => {
+  const ph = c.phase[i];
+  const x = ((c.t + ph * 9) % 1000) * FIRE_HZ + ph;
+  return x - Math.floor(x);
+};
+export function fireAtWill(c, rate, from = 0, n = c.count - from, rand = Math.random) {
+  c.action.fill(0);
+  if (!rate) return;
+  const p = Math.min(1, rate / FIRE_HZ / Math.max(1, n));
+  for (let k = 0; k < n; k++) if (rand() < p) c.action[from + k] = 2;
+}
+export function eachShot(c, fn) {
+  const prev = (c.__shot ??= new Float32Array(c.count).fill(-1));
+  for (let i = 0; i < c.count; i++) {
+    if (c.action[i] !== 2) {
+      prev[i] = -1;
+      continue;
+    }
+    const u = shotPhase(c, i);
+    if (prev[i] >= 0 && u < prev[i] - 0.5 && c.visible[i] && !c.fallen[i]) fn(i);
+    prev[i] = u;
+  }
 }

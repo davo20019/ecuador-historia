@@ -12,7 +12,7 @@ import { Crowd } from "@scenes/figures";
 import {
   at, cyl, sph, merge, ground3, lowest, paintGround, mottle, smoothGround, field, softSpot,
   thatchTex, daubTex, cangahuaTex, grassTex, woodTex,
-  personKind, cottonTint, Idle, plantKind, plants, scatter, hearths,
+  personKind, cottonTint, Idle, plantKind, plantKinds, plants, scatter, hearths,
   lazy, keepSeated,
 } from "@scenes/ch1-common";
 
@@ -213,7 +213,7 @@ export function cochasquiLayer() {
       const vege = [
         plants(site, site.root, plantKind("tussock", 1), tufts.map(([x, z]) => ({ x, z, s: 0.8 + rand() * 0.7, rot: rand() * 6.3, color: straw(rand) })), { shadow: false, sink: 0.05 }),
         plants(site, site.root, plantKind("shrub", 3), scatter(rand, 300, (r) => [(r() - 0.5) * 1800, (r() - 0.5) * 1800], (p) => clear(p) && Math.hypot(...p) > 450).map(([x, z]) => ({ x, z, s: 0.6 + rand() * 0.8, rot: rand() * 6, color: new THREE.Color().setHSL(0.22, 0.3, 0.22 + rand() * 0.08) })), { shadow: false }),
-        plants(site, site.root, plantKind("dry", 5), api.houses.filter((_, i) => i % 3 === 0).map((o) => ({ x: o.x + 9, z: o.z + 4, s: 0.9, rot: rand() * 6, color: new THREE.Color().setHSL(0.25, 0.3, 0.22 + rand() * 0.06) }))),
+        plants(site, site.root, plantKinds("quishuar", 5, 3), api.houses.filter((_, i) => i % 3 === 0).map((o) => ({ x: o.x + 9, z: o.z + 4, s: 0.9, rot: rand() * 6, color: new THREE.Color().setHSL(0.25, 0.3, 0.22 + rand() * 0.06) }))),
       ];
 
       // People. Caranqui dress before the Incas is not described; tunics and mantles are an estimate.

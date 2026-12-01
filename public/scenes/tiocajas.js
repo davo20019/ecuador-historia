@@ -99,6 +99,7 @@ function warriorParts({ pose = "mace", tunic, canari = false, s = 0.97 }) {
   const metal = [];
   const shield = [];
   const band = [];
+  const sling = [];
   // Legs (bare below the tunic), a slight stride; sandals.
   skin.push(bar([-0.08, 0.05, 0.05], [-0.08, 0.62, 0], 0.045, 0.058), bar([0.08, 0.05, -0.06], [0.08, 0.62, 0], 0.045, 0.058));
   dark.push(box(0.09, 0.03, 0.22, -0.08, 0.015, 0.09), box(0.09, 0.03, 0.22, 0.08, 0.015, -0.02));
@@ -130,7 +131,7 @@ function warriorParts({ pose = "mace", tunic, canari = false, s = 0.97 }) {
   } else if (pose === "sling") {
     // Right hand whirls the sling above the head; the left points at the target.
     skin.push(...limb([SH, SY, 0], [0.29, 1.62, 0.0], [0.17, 1.95, 0.0], 0.04), ...limb([-SH, SY, 0], [-0.23, 1.38, 0.24], [-0.16, 1.46, 0.48], 0.04));
-    band.push(bar([0.17, 1.98, 0], [-0.08, 2.04, -0.5], 0.006), bar([0.17, 1.98, 0], [0.05, 2.06, -0.53], 0.006), at(sph(0.04, 5, 4), -0.02, 2.05, -0.53));
+    sling.push(bar([0.17, 1.98, 0], [-0.08, 2.04, -0.5], 0.006), bar([0.17, 1.98, 0], [0.05, 2.06, -0.53], 0.006), at(sph(0.04, 5, 4), -0.02, 2.05, -0.53));
     // Bag of stones at the hip.
     dark.push(at(sph(0.08, 6, 5), -0.24, 0.92, 0.05, 0, 0, 0, 1, 1.2, 0.8));
   } else if (pose === "thrust") {
@@ -155,6 +156,8 @@ function warriorParts({ pose = "mace", tunic, canari = false, s = 0.97 }) {
     ...(wood.length ? [{ geo: merge(scaled(wood, s)), mat: woodMat() }] : []),
     ...(metal.length ? [{ geo: merge(scaled(metal, s)), mat: bronze() }] : []),
     ...(shield.length ? [{ geo: merge(scaled(shield, s)), mat: new THREE.MeshStandardMaterial({ map: weave(9), roughness: 0.9 }), tint2: true }] : []),
+    // The sling turns with the right arm (figures.js rigs parts by bone).
+    ...(sling.length ? [{ geo: merge(scaled(sling, s)), mat: new THREE.MeshStandardMaterial({ color: 0x6e5434, roughness: 0.9 }), bone: "armR" }] : []),
   ];
 }
 
@@ -449,10 +452,18 @@ export function tiocajasLayer() {
         for (const c of near3) {
           const big = c === horses ? 2.2 : 1;
           for (let i = 0; i < c.count; i++, k++) {
-            sq.setFromAxisAngle(Y, c.heading[i]);
-            sp.set(c.x[i], ground3(c.x[i], c.z[i]) + 0.04, c.z[i]);
             const v = c.visible[i] ? 1 : 0;
-            ss.set(0.9 * big * v, 1, (c.fallen[i] ? 2 : 0.9) * big * v);
+            if (c.fallen[i]) {
+              // A lying figure: a long soft shadow under its body.
+              const L = c.lying(i);
+              sq.setFromAxisAngle(Y, L.angle);
+              sp.set(L.x, ground3(L.x, L.z) + 0.04, L.z);
+              ss.set(0.8 * big * v, 1, 2 * big * v);
+            } else {
+              sq.setFromAxisAngle(Y, c.heading[i]);
+              sp.set(c.x[i], ground3(c.x[i], c.z[i]) + 0.04, c.z[i]);
+              ss.set(0.9 * big * v, 1, 0.9 * big * v);
+            }
             sm.compose(sp, sq, ss);
             shadows.setMatrixAt(k, sm);
           }
@@ -566,6 +577,14 @@ export function tiocajasLayer() {
     block(mix(foot), B ? MELEE[0] - 90 : 150, B ? MELEE[1] + 14 : 85, 50, 1.5, false);
     block(mix(horses), 150, 110, 70, 3.5, false);
     api.throwing = false;
+    // Idle in the lines; in battle the front ranks strike and thrust, slingers whirl.
+    const act = (c, a) => c.action.fill(B ? a : 0);
+    act(maces, 1);
+    act(canari, 1);
+    act(foot, 1);
+    act(spears, 3);
+    act(canari2, 3);
+    act(slingers, 4);
     // Shadows sharp around the camera's focus.
     const sh = api.sun.shadow.camera;
     const focus = phase === "battle" ? MELEE : [0, 0];

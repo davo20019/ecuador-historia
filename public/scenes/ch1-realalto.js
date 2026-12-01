@@ -10,7 +10,7 @@ import { Crowd } from "@scenes/figures";
 import {
   at, cyl, sph, merge, ground3, lowest,
   daubTex, thatchTex, earthTex, clayTex, weaveTex, woodTex,
-  personKind, cottonTint, Idle, plantKind, plants, scatter, hearths,
+  personKind, cottonTint, Idle, plantKind, plantKinds, plants, scatter, hearths,
   lazy, keepSeated,
 } from "@scenes/ch1-common";
 
@@ -685,19 +685,31 @@ export function realAltoLayer() {
       const inField = ([x, z]) =>
         FIELDS.some(([cx, cz, fw, fd]) => Math.abs(x - cx) < fw / 2 && Math.abs(z - cz) < fd / 2);
       const treePts = scatter(rand, 1700, (r) => [(r() - 0.5) * 2000, (r() - 0.5) * 2000], (p) => outside(p) && !inField(p) && Math.hypot(...p) < 1000);
-      const olive = (r) => new THREE.Color().setHSL(0.17 + r() * 0.08, 0.25 + r() * 0.2, 0.28 + r() * 0.12);
-      const vege = [
-        plants(site, site.root, plantKind("dry", 3), treePts.slice(0, 1000).map((p) => ({ x: p[0], z: p[1], s: 0.8 + rand() * 0.6, rot: rand() * 6.3, color: olive(rand) }))),
-        plants(site, site.root, plantKind("ceibo", 5), treePts.slice(1000, 1120).map((p) => ({ x: p[0], z: p[1], s: 0.8 + rand() * 0.4, rot: rand() * 6.3, color: new THREE.Color().setHSL(0.22, 0.3, 0.32 + rand() * 0.1) }))),
-        plants(site, site.root, plantKind("shrub", 7), treePts.slice(1120).map((p) => ({ x: p[0], z: p[1], s: 0.7 + rand() * 0.8, rot: rand() * 6.3, color: olive(rand) })), { shadow: false }),
-      ];
+      // Dry coastal forest (estimate, see fuentes): algarrobos, palo santo, ceibos, muyuyo shrubs and
+      // candelabro cactus. Several grown individuals per species; near trees cast shadows.
+      const olive = (r) => new THREE.Color().setHSL(0.19 + r() * 0.07, 0.25 + r() * 0.18, 0.32 + r() * 0.1);
+      const greyGreen = (r) => new THREE.Color().setHSL(0.16 + r() * 0.08, 0.18 + r() * 0.15, 0.42 + r() * 0.12);
+      const species = { algarrobo: [], paloSanto: [], ceibo: [], muyuyo: [], cactus: [] };
+      treePts.forEach((p, i) => {
+        const u = (i * 0.6180339) % 1;
+        const k = u < 0.42 ? "algarrobo" : u < 0.58 ? "paloSanto" : u < 0.64 ? "ceibo" : u < 0.93 ? "muyuyo" : "cactus";
+        const s = { algarrobo: 0.75 + rand() * 0.6, paloSanto: 0.8 + rand() * 0.5, ceibo: 0.75 + rand() * 0.4, muyuyo: 0.7 + rand() * 0.7, cactus: 0.7 + rand() * 0.5 }[k];
+        species[k].push({ x: p[0], z: p[1], s, rot: rand() * 6.3, color: k === "paloSanto" || k === "ceibo" ? greyGreen(rand) : olive(rand) });
+      });
+      const near = (it) => Math.hypot(it.x, it.z) < 650;
+      const vege = [];
+      for (const [k, list] of Object.entries(species)) {
+        const kinds = plantKinds(k, 3 + k.length, k === "cactus" ? 2 : 4);
+        vege.push(plants(site, site.root, kinds, list.filter(near), { shadow: k !== "muyuyo" }));
+        vege.push(plants(site, site.root, kinds, list.filter((it) => !near(it)), { shadow: false }));
+      }
       // Maize hills in the field nearest the camera views (Pearsall: maize at Real Alto; layout estimate).
       const maizePts = [];
       for (let x = 240; x < 370; x += 2.4) for (let z = -160; z < 40; z += 2.4) if (rand() < 0.8) maizePts.push({ x: x + rand() * 0.6, z: z + rand() * 0.6, s: 0.8 + rand() * 0.35, rot: rand() * 6.3, color: new THREE.Color().setHSL(0.2 + rand() * 0.05, 0.4, 0.3 + rand() * 0.1) });
       vege.push(plants(site, site.root, plantKind("maize", 9), maizePts, { shadow: false, sink: 0.1 }));
 
       // A few trees left standing inside the village for shade (estimate).
-      vege.push(plants(site, site.root, plantKind("dry", 11), houses.filter((_, i) => i % 9 === 3).map((hs) => {
+      vege.push(plants(site, site.root, plantKinds("algarrobo", 11, 3), houses.filter((_, i) => i % 9 === 3).map((hs) => {
         const toC = Math.atan2(-hs.z, -hs.x);
         return { x: hs.x - Math.cos(toC) * 16, z: hs.z - Math.sin(toC) * 16, s: 1.1, rot: rand() * 6, color: olive(rand) };
       })));

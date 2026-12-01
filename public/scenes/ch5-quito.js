@@ -7,7 +7,7 @@ import { SiteLayer, canvasTexture, rng, addSun, drapedGround } from "@scenes/eng
 import { Crowd, at, cyl, merge } from "@scenes/figures";
 import {
   plasterTexture, tileTexture, stoneTexture, worldUV, houseBlocks, gableRoof, solid,
-  infantryParts, officerParts, horseParts, townsfolkParts, Flag, musketSmoke, glows, bar, box, redrape, groundPatch, paving, coverGround, coverAt,
+  infantryParts, officerParts, horseParts, townsfolkParts, Flag, musketSmoke, glows, bar, box, redrape, groundPatch, paving, coverGround, coverAt, fireAtWill, eachShot,
 } from "@scenes/ch5-common";
 
 // Centre of the Plaza Grande (Plaza de la Independencia).
@@ -587,6 +587,7 @@ export function quito5Layer() {
     for (const c of Object.values(C)) {
       c.visible.fill(0);
       c.fallen.fill(0);
+      c.action.fill(0);
       for (let i = 0; i < c.count; i++) c.place(i, 0, 0, 0);
     }
     api.smoke.clear();
@@ -689,15 +690,16 @@ export function quito5Layer() {
           const [tx, tz] = xz(u + 60 + r() * 150, v + (r() - 0.5) * 200);
           C.women.moveTo(k, tx, tz, 1.8 + r(), r() * 3);
         }
+        // About ten shots a second; each from a man whose musket kicks (figures.js action 2).
+        fireAtWill(C.royalAim, 10, 0, 80, r);
         let t = 0;
         api.tick = (dt) => {
           t += dt;
-          if (Math.random() < dt * 10) {
-            const i = (Math.random() * 80) | 0;
-            const c = C.royalAim;
+          const c = C.royalAim;
+          eachShot(c, (i) => {
             const h = c.heading[i];
             api.smoke.fire(c.x[i] + Math.sin(h) * 1.3, api.ground3(c.x[i], c.z[i]) + 1.45, c.z[i] + Math.cos(h) * 1.3, Math.sin(h), Math.cos(h));
-          }
+          });
           // Some of the attackers fall at the gate.
           if (t > 4 && Math.random() < dt * 1.2) {
             const k = (Math.random() * 60) | 0;

@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { SiteLayer, canvasTexture, rng, addSun } from "@scenes/engine";
 import { Crowd, merge } from "@scenes/figures";
-import { infantryParts, officerParts, horseParts, townsfolkParts, Flag, musketSmoke, fieldGun, redrape, groundPatch, grain, coverGround } from "@scenes/ch5-common";
+import { infantryParts, officerParts, horseParts, townsfolkParts, Flag, musketSmoke, fieldGun, redrape, groundPatch, grain, coverGround, fireAtWill, eachShot } from "@scenes/ch5-common";
 
 // Centre of the modelled field: on the slope west of the Cima de la Libertad, about 3,280 m.
 export const ORIGIN = [-78.532, -0.217];
@@ -98,6 +98,290 @@ function slopeTex(size, px, { detail = false } = {}) {
   });
 }
 
+// ---- Shader ground detail --------------------------------------------------------
+
+// Integer hash and value noise in local meters. The hash works on integer cells, so it stays
+// exact kilometres from the origin (a float-fract hash breaks into blocks there).
+const NOISE_GLSL = /* glsl */ `
+varying vec2 vLocal;
+float gHash(vec2 c) {
+  uvec2 q = uvec2(ivec2(floor(c)) + ivec2(1048576));
+  q *= uvec2(1597334673u, 3812015801u);
+  uint n = (q.x ^ q.y) * 1597334673u;
+  return float(n) * (1.0 / 4294967295.0);
+}
+float gNoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gHash(i), gHash(i + vec2(1, 0)), u.x), mix(gHash(i + vec2(0, 1)), gHash(i + vec2(1, 1)), u.x), u.y);
+}
+float gFbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 4; i++) { s += a * gNoise(p); p = m * p + 7.1; a *= 0.5; }
+  return s / 0.9375;
+}
+vec3 gLin(vec3 c) { return pow(c, vec3(2.2)); }
+// Soft round spots, one candidate per cell of size 1/freq.
+float gSpots(vec2 p, float freq, float density, float rad) {
+  vec2 c = floor(p * freq); vec2 f = fract(p * freq);
+  float h = gHash(c + vec2(17.0, 59.0));
+  vec2 o = vec2(gHash(c + vec2(113.0, 7.0)), gHash(c + vec2(31.0, 211.0))) * 0.6 + 0.2;
+  float r = rad * (0.6 + 0.8 * gHash(c + vec2(71.0, 3.0)));
+  return step(h, density) * smoothstep(r, r * 0.35, length(f - o));
+}
+float gH; // small relief in meters, for the bump
+float gW; // meters per pixel
+`;
+
+// Fine páramo detail over the painted ground: tussocks and the gaps between them, grain, and the
+// trodden path drawn sharp from the TRAIL polyline. All of it fades with the pixel size, so it
+// never repeats and does not shimmer in the wide views.
+const DETAIL_GLSL = /* glsl */ `
+uniform vec2 uTrail[${TRAIL.length}];
+float segD(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+vec3 paramoDetail(vec3 base, vec2 p) {
+  float w = length(fwidth(p));
+  gW = w;
+  float aMid = 1.0 - smoothstep(2.0, 8.0, w);
+  float aSm = 1.0 - smoothstep(0.25, 1.0, w);
+  float aFine = 1.0 - smoothstep(0.05, 0.22, w);
+  float aGrain = 1.0 - smoothstep(0.012, 0.05, w);
+  float nMid = mix(0.5, gFbm(p * 0.09), aMid);
+  float nSm = mix(0.5, gFbm(p * 0.7 + 9.0), aSm);
+  float nFine = mix(0.5, gNoise(p * 3.1 + 2.0), aFine);
+  float nGrain = mix(0.5, gNoise(p * 15.0) * 0.6 + gNoise(vec2(p.x * 41.0, p.y * 9.0) + 3.0) * 0.4, aGrain);
+  // Tussocks of páramo grass, half a meter across, straw-coloured on top, darker and greener between.
+  vec2 pw = p + (vec2(gNoise(p * 0.9), gNoise(p * 0.9 + 17.0)) - 0.5) * 1.1 * aSm;
+  // (Continuous noise, thresholded: no cell seams for the bump to catch.)
+  float tuss = smoothstep(0.42, 0.72, gNoise(pw * 1.9) * 0.55 + gNoise(pw * 4.3 + 7.0) * 0.3 + nSm * 0.15);
+  tuss = mix(0.45, tuss, aSm);
+  vec3 col = base * (0.84 + 0.32 * nMid) * (0.86 + 0.28 * nSm);
+  vec3 straw = col * vec3(1.22, 1.16, 0.92) * (0.85 + 0.3 * nFine);
+  vec3 gap = col * vec3(0.76, 0.82, 0.72);
+  col = mix(col, mix(gap, straw, tuss), 0.75);
+  col *= 0.82 + 0.36 * nGrain;
+  float h = tuss * 0.1 + nSm * 0.06;
+  // The path: trampled wet earth, darker along its middle.
+  float td = 1e9;
+  for (int i = 0; i < ${TRAIL.length - 1}; i++) td = min(td, segD(p, uTrail[i], uTrail[i + 1]));
+  td += (gNoise(p * 0.6) - 0.5) * 0.7 + (nFine - 0.5) * 0.25;
+  float tr = (1.0 - smoothstep(1.0 - w, 1.4 + w, td)) * (1.0 - smoothstep(1.5, 3.0, w));
+  vec3 mud = vec3(0.26, 0.2, 0.13) * (0.8 + 0.4 * nSm) * (0.8 + 0.4 * nGrain);
+  mud *= mix(0.72, 1.0, smoothstep(0.0, 0.7, td));
+  col = mix(col, mud, tr);
+  gH = h * (1.0 - tr);
+  return col;
+}
+`;
+
+const BUMP_GLSL = /* glsl */ `
+#include <normal_fragment_maps>
+{
+  float hb = gH * (1.0 - smoothstep(0.02, 0.12, gW)) * 0.8;
+  vec3 sx = dFdx(-vViewPosition);
+  vec3 sy = dFdy(-vViewPosition);
+  vec3 r1 = cross(sy, normal);
+  vec3 r2 = cross(normal, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dFdx(hb) * r1 + dFdy(hb) * r2);
+  normal = normalize(abs(det) * normal - grad);
+}`;
+
+const localVarying = (sh) => {
+  sh.vertexShader = sh.vertexShader
+    .replace("#include <common>", "#include <common>\nvarying vec2 vLocal;")
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocal = (modelMatrix * vec4(transformed, 1.0)).xz;");
+};
+
+// Add the fine detail to a ground material (the painted texture stays the base colour).
+function paramoMaterial(mat) {
+  mat.bumpMap = null;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTrail = { value: TRAIL.map(([x, z]) => new THREE.Vector2(x, z)) };
+    localVarying(sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\n" + NOISE_GLSL + DETAIL_GLSL)
+      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb = paramoDetail(diffuseColor.rgb, vLocal);")
+      .replace("#include <normal_fragment_maps>", BUMP_GLSL);
+  };
+  mat.customProgramCacheKey = () => "ch5-paramo";
+  mat.needsUpdate = true;
+  return mat;
+}
+
+// ---- The valley in 1822 --------------------------------------------------------------
+
+// Beyond the modelled slope the map imagery shows modern Quito. Cover the basin out to the
+// horizon with period land: a patchwork of fields and pastures with hedges, a few farmsteads,
+// scrub on the steep sides and ravines, páramo grass high up. All estimates (see fuentes).
+// The colonial city itself is drawn by the Quito scene (ch5-quito.js): a hole is left there.
+const FAR_HALF = 18000;
+// Where the Quito scene's ground is (its ORIGIN and ground centre, in this scene's frame).
+const QUITO_GC = [(-78.5121 - ORIGIN[0]) * 111320 * Math.cos((ORIGIN[1] * Math.PI) / 180) - 250, (ORIGIN[1] + 0.22011) * 111320 + 350];
+const FAR_GLSL = /* glsl */ `
+uniform float uAlt0;
+uniform vec3 uFog;
+uniform vec2 uFogRange;
+uniform vec2 uQuito;
+varying float vUp;
+varying float vAlt;
+vec4 valley(vec2 p) {
+  float w = length(fwidth(p));
+  // Fields in strips, turned a little from place to place.
+  float ang = (gFbm(p * 0.00025) - 0.5) * 1.6 + 0.35;
+  vec2 q = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * p;
+  float rowH = 70.0 + 50.0 * gHash(vec2(floor(q.y / 120.0), 5.0));
+  float row = floor(q.y / rowH);
+  float cw = 90.0 + 110.0 * gHash(vec2(row, 7.0));
+  float off = gHash(vec2(row, 3.0)) * cw;
+  float cx = floor((q.x + off) / cw);
+  vec2 id = vec2(cx, row);
+  vec2 f = vec2(fract((q.x + off) / cw) * cw, fract(q.y / rowH) * rowH);
+  float edge = min(min(f.x, cw - f.x), min(f.y, rowH - f.y));
+  float k = gHash(id + vec2(91.0, 17.0));
+  float flat_ = smoothstep(0.93, 0.985, vUp);
+  // Pastures (more of them on the flat valley floor, the old ejidos), cereals, maize, ploughed land.
+  vec3 c;
+  if (k < 0.3 + 0.25 * flat_) c = mix(vec3(0.44, 0.47, 0.3), vec3(0.38, 0.43, 0.26), gHash(id + 3.0));
+  else if (k < 0.62) c = mix(vec3(0.62, 0.57, 0.35), vec3(0.55, 0.52, 0.32), gHash(id + 5.0));
+  else if (k < 0.8) c = vec3(0.36, 0.41, 0.24);
+  else if (k < 0.92) c = mix(vec3(0.46, 0.37, 0.28), vec3(0.40, 0.33, 0.26), gHash(id + 9.0));
+  else c = vec3(0.52, 0.5, 0.36);
+  c = gLin(c) * (0.88 + 0.24 * gFbm(p * 0.02 + id));
+  vec3 mean = gLin(vec3(0.45, 0.47, 0.29)) * (0.9 + 0.2 * gFbm(p * 0.0015));
+  c = mix(c, mean, smoothstep(25.0, 110.0, w));
+  // Hedges and lines of trees between plots, with gaps.
+  float hedgeW = 2.2 * step(0.22, gNoise(vec2(q.x * 0.03, q.y * 0.03) + id));
+  float hedge = (1.0 - smoothstep(hedgeW - w * 0.5, hedgeW + w * 0.5, edge)) * step(0.01, hedgeW);
+  hedge = mix(hedge, 0.07, smoothstep(6.0, 30.0, w));
+  c = mix(c, gLin(vec3(0.2, 0.25, 0.14)), hedge * 0.85);
+  // A farmstead in a few plots: a roof and a yard of bare earth.
+  if (gHash(id + vec2(41.0, 13.0)) < 0.06 && w < 30.0) {
+    vec2 hc = vec2(cw, rowH) * (0.3 + 0.4 * vec2(gHash(id + 1.0), gHash(id + 2.0)));
+    vec2 d = abs(f - hc);
+    float yard = 1.0 - smoothstep(14.0 - w, 16.0 + w, length(d));
+    float roof = (1.0 - smoothstep(7.0 - w * 0.5, 7.0 + w * 0.5, d.x)) * (1.0 - smoothstep(3.5 - w * 0.5, 3.5 + w * 0.5, d.y));
+    float fa = 1.0 - smoothstep(10.0, 30.0, w);
+    c = mix(c, gLin(vec3(0.5, 0.44, 0.34)), yard * 0.55 * fa);
+    c = mix(c, gLin(gHash(id + 4.0) < 0.4 ? vec3(0.5, 0.3, 0.22) : vec3(0.42, 0.38, 0.3)), roof * fa);
+  }
+  // Steep sides and ravines: scrub; high up: páramo grass.
+  vec3 scrub = gLin(vec3(0.3, 0.34, 0.2)) * (0.85 + 0.3 * gFbm(p * 0.03));
+  c = mix(c, scrub, 1.0 - smoothstep(0.8, 0.9, vUp));
+  vec3 paramo = gLin(vec3(0.53, 0.5, 0.33)) * (0.85 + 0.3 * gFbm(p * 0.01));
+  c = mix(c, paramo, smoothstep(3150.0, 3400.0, vAlt));
+  // Leave the modelled slope and the colonial city to their own grounds; fade at the far edge.
+  float a = smoothstep(1100.0, 1650.0, length(p)) * smoothstep(1300.0, 1800.0, length(p - uQuito));
+  a *= 1.0 - smoothstep(${(FAR_HALF * 0.8).toFixed(1)}, ${(FAR_HALF * 0.97).toFixed(1)}, max(abs(p.x), abs(p.y)));
+  return vec4(c, a);
+}
+`;
+
+function farGround(site) {
+  // Grid lines 50 m apart near the battlefield, opening out to 400 m toward the horizon.
+  const half = [0];
+  for (let x = 0, step = 50; x < FAR_HALF; ) {
+    if (x >= 2500) step = Math.min(400, step * 1.06);
+    x = Math.min(FAR_HALF, x + step);
+    half.push(x);
+  }
+  const xs = [...half.slice(1).reverse().map((v) => -v), ...half];
+  const n = xs.length;
+  const geo = new THREE.BufferGeometry();
+  const P = new Float32Array(n * n * 3);
+  const N = new Float32Array(n * n * 3);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      P[(j * n + i) * 3] = xs[i];
+      P[(j * n + i) * 3 + 2] = xs[j];
+      N[(j * n + i) * 3 + 1] = 1;
+    }
+  const idx = new Uint32Array((n - 1) * (n - 1) * 6);
+  for (let j = 0, t = 0; j < n - 1; j++)
+    for (let i = 0; i < n - 1; i++, t += 6) {
+      const a = j * n + i;
+      idx.set([a, a + n, a + 1, a + 1, a + n, a + n + 1], t);
+    }
+  geo.setAttribute("position", new THREE.BufferAttribute(P, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
+  const uniforms = {
+    uAlt0: { value: 0 },
+    uFog: { value: new THREE.Color(0xdfe9f3) },
+    uFogRange: { value: new THREE.Vector2(5000, 22000) },
+    uQuito: { value: new THREE.Vector2(...QUITO_GC) },
+    uPull: { value: 2.5e-6 },
+  };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    localVarying(sh);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uAlt0;\nuniform float uPull;\nvarying float vUp;\nvarying float vAlt;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvUp = normal.y;\nvAlt = uAlt0 + transformed.y;")
+      // Pull each vertex toward the eye along its own ray: the same place on screen, but nearer
+      // in depth (by uPull × distance²), so the coarse mesh never sinks under the finer terrain
+      // between its vertices.
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        { float dd = length(mvPosition.xyz); mvPosition.xyz *= 1.0 - clamp(uPull * dd, 0.0, 0.3); gl_Position = projectionMatrix * mvPosition; }`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\n" + NOISE_GLSL + FAR_GLSL)
+      .replace("#include <map_fragment>", "vec4 vc = valley(vLocal);\ndiffuseColor.rgb *= vc.rgb;\ndiffuseColor.a *= vc.a;")
+      .replace(
+        "#include <colorspace_fragment>",
+        `#include <colorspace_fragment>
+        { float fd = length(vViewPosition); gl_FragColor.rgb = mix(gl_FragColor.rgb, uFog, smoothstep(uFogRange.x, uFogRange.y, fd) * 0.85); }`,
+      );
+  };
+  mat.customProgramCacheKey = () => "ch5-valley";
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = false;
+  mesh.renderOrder = -2;
+  site.root.add(mesh);
+  const pos = geo.attributes.position;
+  const ys = new Float32Array(pos.count);
+  return {
+    mesh,
+    uniforms,
+    drape() {
+      const t0 = performance.now();
+      uniforms.uAlt0.value = site.altitude ?? 0;
+      let miss = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const v = site.groundAt(pos.getX(i), pos.getZ(i));
+        ys[i] = v == null ? NaN : v;
+        if (v == null) miss++;
+      }
+      // Fill holes (terrain not loaded there) from neighbours.
+      for (let pass = 0; pass < 8 && miss; pass++) {
+        miss = 0;
+        for (let i = 0; i < pos.count; i++) {
+          if (!Number.isNaN(ys[i])) continue;
+          const a = i % n, b = (i / n) | 0;
+          let s = 0, c = 0;
+          for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const aa = a + da, bb = b + db;
+            if (aa < 0 || bb < 0 || aa >= n || bb >= n) continue;
+            const y = ys[bb * n + aa];
+            if (!Number.isNaN(y)) (s += y), c++;
+          }
+          if (c) ys[i] = s / c;
+          else miss++;
+        }
+      }
+      for (let i = 0; i < pos.count; i++) pos.setY(i, (Number.isNaN(ys[i]) ? -3000 : ys[i]) + 4);
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      this.ms = performance.now() - t0;
+    },
+  };
+}
+
 // ---- Scene ------------------------------------------------------------------------
 
 export function pichinchaLayer() {
@@ -112,20 +396,11 @@ export function pichinchaLayer() {
       const t0 = performance.now();
       const ground = coverGround(site, SIZE, slopeTex(SIZE), { segments: 260, lift: LIFT });
       const patch = groundPatch(site, PATCH[0], PATCH[1], PATCH[2], slopeTex(PATCH[2], 0, { detail: true }), { segments: 200, lift: PLIFT });
-      // Fine grass relief, tiled every 6 m, so the ground does not look smeared up close.
-      const detail = canvasTexture(256, 256, (g, w, h) => {
-        const r = rng(91);
-        g.fillStyle = "#808080";
-        g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 9000; i++) {
-          const v = (r() * 255) | 0;
-          g.fillStyle = `rgb(${v},${v},${v})`;
-          g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 4);
-        }
-      }, { srgb: false, repeat: [PATCH[2] / 6, PATCH[2] / 6] });
-      patch.mesh.material.bumpMap = detail;
-      patch.mesh.material.bumpScale = 3;
-      patch.mesh.material.needsUpdate = true;
+      // Fine detail in the shader (no tiling), and the valley around out to the horizon.
+      paramoMaterial(ground.mesh.material);
+      paramoMaterial(patch.mesh.material);
+      const far = farGround(site);
+      api.far = far;
       // People and things stand on the patch surface (or on the terrain outside it).
       // Surface of the coarse ground (bilinear over its grid), to stand on where it is above the patch.
       const gpos = ground.mesh.geometry.attributes.position;
@@ -144,8 +419,8 @@ export function pichinchaLayer() {
       };
       const ground3 = (x, z) => {
         const p = patch.heightAt(x, z);
-        if (p == null) return (site.groundAt(x, z) ?? 0) + PLIFT;
         const c = coarseAt(x, z);
+        if (p == null) return c ?? (site.groundAt(x, z) ?? 0) + LIFT;
         return c != null && c > p ? c : p;
       };
       api.ground3 = ground3;
@@ -166,16 +441,77 @@ export function pichinchaLayer() {
       const shrubGeo = merge([blob(0.6, 0, 0.45, 0), blob(0.45, 0.45, 0.35, 0.15), blob(0.4, -0.3, 0.3, -0.35)]);
       shrubGeo.computeVertexNormals();
       const bushes = new THREE.InstancedMesh(shrubGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 5200);
-      // Tussock: a tuft of thin blades leaning out at random.
-      const blades = [];
-      const br = rng(5);
-      for (let k = 0; k < 16; k++) {
-        const a = br() * Math.PI * 2;
-        const lean = 0.15 + br() * 0.55;
-        const L = 0.4 + br() * 0.35;
-        blades.push(new THREE.ConeGeometry(0.014, L, 3, 1).translate(0, L / 2, 0).rotateZ(Math.cos(a) * lean).rotateX(Math.sin(a) * lean).translate(Math.cos(a) * 0.06, 0, Math.sin(a) * 0.06));
+      // Tussock: a tuft of thin blades, one triangle each, lit like the ground under them.
+      const tuftGeo = (() => {
+        const br = rng(5);
+        const P = [];
+        const N = [];
+        const K = [];
+        for (let k = 0; k < 26; k++) {
+          const a = br() * Math.PI * 2;
+          const lean = 0.25 + br() * 0.85;
+          const L = 0.22 + br() * 0.38;
+          const bx = Math.cos(a) * 0.1 * Math.sqrt(br());
+          const bz = Math.sin(a) * 0.1 * Math.sqrt(br());
+          const tx = bx + Math.cos(a) * Math.sin(lean) * L;
+          const tz = bz + Math.sin(a) * Math.sin(lean) * L;
+          const ty = Math.cos(lean) * L;
+          const px = -Math.sin(a) * 0.016;
+          const pz = Math.cos(a) * 0.016;
+          P.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, ty, tz);
+          N.push(0, 1, 0, 0, 1, 0, Math.cos(a) * 0.3, 0.95, Math.sin(a) * 0.3);
+          const tip = 0.85 + br() * 0.25;
+          K.push(0.62, 0.68, 0.56, 0.62, 0.68, 0.56, tip, tip * 0.97, tip * 0.8);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+        g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+        g.setAttribute("color", new THREE.Float32BufferAttribute(K, 3));
+        return g;
+      })();
+      // Close views (march, crisis, albion): dense tussocks and stones around and in front of the
+      // camera, so the ground there is not a smooth painted sheet.
+      const NEAR = [[-421, 632], [-58, 72], [-240, -214]];
+      const NT = 14000;
+      const NF = 8000; // scattered over the rest of the patch
+      const tuftMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+      // Both faces of a blade lit the same (three flips the normal on back faces).
+      tuftMat.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
+      };
+      const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, NF + NEAR.length * NT);
+      const trailDist = (x, z) => {
+        let d = Infinity;
+        for (let i = 0; i < TRAIL.length - 1; i++) {
+          const [[ax, az], [bx, bz]] = [TRAIL[i], TRAIL[i + 1]];
+          const ex = bx - ax, ez = bz - az;
+          const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez)));
+          d = Math.min(d, Math.hypot(x - ax - ex * t, z - az - ez * t));
+        }
+        return d;
+      };
+      // A point in a disc, denser toward the middle, off the path.
+      const nearPoint = (c, R) => {
+        for (;;) {
+          const a = rand() * Math.PI * 2;
+          const d = R * Math.sqrt(rand());
+          const x = c[0] + Math.cos(a) * d;
+          const z = c[1] + Math.sin(a) * d;
+          if (trailDist(x, z) > 1.5) return [x, z];
+        }
+      };
+      const sgeo = new THREE.IcosahedronGeometry(1, 1);
+      {
+        const sp = sgeo.attributes.position;
+        const sr = rng(77);
+        for (let i = 0; i < sp.count; i++) {
+          const k = 0.8 + sr() * 0.35;
+          sp.setXYZ(i, sp.getX(i) * k, sp.getY(i) * k * 0.6, sp.getZ(i) * k);
+        }
+        sgeo.deleteAttribute("uv");
+        sgeo.computeVertexNormals();
       }
-      const tufts = new THREE.InstancedMesh(merge(blades.map((b) => (b.deleteAttribute("uv"), b))), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 20000);
+      const stones = new THREE.InstancedMesh(sgeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), NEAR.length * 1400 + 3000);
       const m = new THREE.Matrix4();
       const q = new THREE.Quaternion();
       let nb = 0;
@@ -195,15 +531,33 @@ export function pichinchaLayer() {
       // Denser around the places the cameras look at.
       const SPOTS = [[-45, 40], [-250, -215], [-390, 620], [20, 0]];
       for (let i = 0; i < tufts.count; i++) {
-        const spot = SPOTS[i % 4];
-        const near = i < 10000;
-        const x = near ? spot[0] + (rand() - 0.5) * 260 : PATCH[0] + (rand() - 0.5) * PATCH[2];
-        const z = near ? spot[1] + (rand() - 0.5) * 260 : PATCH[1] + (rand() - 0.5) * PATCH[2];
-        const sc = 0.6 + rand() * 0.7;
+        let x, z;
+        if (i >= NF) [x, z] = nearPoint(NEAR[((i - NF) / NT) | 0], 85);
+        else {
+          const spot = SPOTS[i % 4];
+          const near = i < NF / 2;
+          x = near ? spot[0] + (rand() - 0.5) * 260 : PATCH[0] + (rand() - 0.5) * PATCH[2];
+          z = near ? spot[1] + (rand() - 0.5) * 260 : PATCH[1] + (rand() - 0.5) * PATCH[2];
+        }
+        const sc = 0.6 + rand() * 0.8;
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * 6.28);
         m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc, sc * (0.7 + rand() * 0.6), sc));
         tufts.setMatrixAt(i, m);
-        tufts.setColorAt(i, new THREE.Color().setHSL(0.11 + rand() * 0.05, 0.35 + rand() * 0.2, 0.34 + rand() * 0.14));
+        tufts.setColorAt(i, new THREE.Color().setHSL(0.1 + rand() * 0.07, 0.25 + rand() * 0.2, 0.3 + rand() * 0.13));
       }
+      // Andesite stones, half buried.
+      for (let i = 0; i < stones.count; i++) {
+        const k = i < NEAR.length * 1400 ? (i / 1400) | 0 : -1;
+        const [x, z] = k >= 0 ? nearPoint(NEAR[k], 90) : [PATCH[0] + (rand() - 0.5) * PATCH[2] * 0.7, PATCH[1] + (rand() - 0.5) * PATCH[2] * 0.7];
+        const sc = rand() < 0.92 ? 0.05 + rand() * 0.12 : 0.18 + rand() * 0.22;
+        q.setFromEuler(new THREE.Euler(rand() * 0.5, rand() * 6.28, rand() * 0.5));
+        m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc * (0.8 + rand() * 0.6), sc, sc * (0.8 + rand() * 0.6)));
+        stones.setMatrixAt(i, m);
+        stones.setColorAt(i, new THREE.Color().setHSL(0.07 + rand() * 0.05, 0.08 + rand() * 0.08, 0.2 + rand() * 0.12));
+      }
+      stones.frustumCulled = false;
+      stones.castShadow = stones.receiveShadow = true;
+      site.root.add(stones);
       bushes.frustumCulled = tufts.frustumCulled = false;
       bushes.castShadow = true;
       bushes.receiveShadow = tufts.receiveShadow = true;
@@ -215,8 +569,9 @@ export function pichinchaLayer() {
         for (let i = 0; i < mesh.count; i++) {
           mesh.getMatrixAt(i, m);
           v.setFromMatrixPosition(m);
-          const t = site.groundAt(v.x, v.z);
-          const y = patch.heightAt(v.x, v.z) ?? (t == null ? null : t + LIFT);
+          // On whichever ground surface is on top there (the coarse ground rises above the faded
+          // edge of the patch).
+          const y = site.groundAt(v.x, v.z) == null ? null : ground3(v.x, v.z);
           m.elements[13] = y == null ? -5000 : y + off;
           mesh.setMatrixAt(i, m);
         }
@@ -224,6 +579,7 @@ export function pichinchaLayer() {
       };
       seat(bushes, 0);
       seat(tufts, 0);
+      seat(stones, 0);
       // The coarse ground sinks under the detailed patch, so it never rises through it and hides
       // the lower half of the figures standing on the patch.
       const sinkUnder = () => {
@@ -237,6 +593,8 @@ export function pichinchaLayer() {
         patch.drape();
         seat(bushes, -0.25);
         seat(tufts, -0.1);
+        seat(stones, -0.06);
+        far.drape();
       });
 
       // ---- Armies ----
@@ -308,7 +666,7 @@ export function pichinchaLayer() {
       api.smoke.setWind(-0.2, 0.7);
 
       // Night drizzle (Sucre: "una llovizna"): short streaks around the focus.
-      const NR = 2500;
+      const NR = 5000;
       const rainGeo = new THREE.BufferGeometry();
       const rp = new Float32Array(NR * 6);
       rainGeo.setAttribute("position", new THREE.BufferAttribute(rp, 3));
@@ -330,8 +688,8 @@ export function pichinchaLayer() {
             const d = drops[i];
             d[1] -= dt * 0.35;
             if (d[1] < 0) d[1] += 1;
-            const x = fx + (d[0] - 0.5) * 300;
-            const z = fz + (d[2] - 0.5) * 300;
+            const x = fx + (d[0] - 0.5) * 220;
+            const z = fz + (d[2] - 0.5) * 220;
             const y = gy + d[1] * 60;
             rp.set([x, y, z, x - 0.2, y - 1.4, z + 0.1], i * 6);
           }
@@ -347,10 +705,12 @@ export function pichinchaLayer() {
   });
 
   // Sun on 24 May 1822 at Quito (declination about +21°): about 25° high in the ENE at 8:00,
-  // 45° at 9:30, 68° near noon.
+  // 45° at 9:30, 68° near noon. The night of the march had no moon after about 9 pm (a crescent
+  // three days old, set early in the evening) and was overcast with drizzle: the night light here
+  // is a cold, dim fill from the overcast sky, brighter than it was, so the march can be seen.
   const LIGHTS = {
-    night: { az: 60, el: 30, color: 0x9aa8d8, sun: 0.8, hemi: 0.9, exposure: 2.0 },
-    h8: { az: 67, el: 25, color: 0xffe6c4, sun: 2.4, hemi: 0.95, exposure: 1.0 },
+    night: { az: 40, el: 55, color: 0x9fb0d8, sun: 0.5, hemi: 2.3, sky: 0x7383b8, gnd: 0x34343c, exposure: 1.55, fog: 0x4a3a40, fogRange: [1500, 9000] },
+    h8: { az: 67, el: 25, color: 0xffe3bd, sun: 2.8, hemi: 1.9, sky: 0xd2dcf2, gnd: 0x6a5a40, exposure: 1.25 },
     h930: { az: 59, el: 45, color: 0xfff1dc, sun: 2.5, hemi: 1.0, exposure: 1.0 },
     h12: { az: 13, el: 68, color: 0xfff6ea, sun: 2.5, hemi: 1.05, exposure: 1.0 },
   };
@@ -364,8 +724,12 @@ export function pichinchaLayer() {
     sun.color.set(L.color);
     sun.intensity = L.sun;
     hemi.intensity = L.hemi;
-    hemi.color.set(name === "night" ? 0x6070a0 : 0xbfd4ff);
+    hemi.color.set(L.sky ?? 0xbfd4ff);
+    hemi.groundColor.set(L.gnd ?? 0x5a4630);
     api.site.renderer.toneMappingExposure = L.exposure;
+    // The valley fades into the map's own haze (story.js skies: day / night fog colours).
+    api.far.uniforms.uFog.value.set(L.fog ?? 0xdfe9f3);
+    api.far.uniforms.uFogRange.value.set(...(L.fogRange ?? [4000, 20000]));
   }
 
   const WEST = -Math.PI / 2;
@@ -387,6 +751,7 @@ export function pichinchaLayer() {
       c.visible.fill(0);
       c.fallen.fill(0);
       c.y.fill(0);
+      c.action.fill(0);
       for (let i = 0; i < c.count; i++) c.place(i, 0, 0, 0);
     }
     api.smoke.clear();
@@ -452,21 +817,21 @@ export function pichinchaLayer() {
       }
     };
     const firing = [];
-    const fire = (c, rate, front = 0.5) => firing.push({ c, rate, front });
+    // Men in the front ranks fire at will (recoil, figures.js action 2), about `rate` shots a second;
+    // each shot's smoke comes from the man whose musket kicked.
+    const fire = (c, rate, front = 0.5) => {
+      firing.push(c);
+      fireAtWill(c, rate, 0, Math.round(c.count * front), r);
+    };
     const startTick = (extra) => {
       let acc = 0;
       api.tick = (dt) => {
-        for (const f of firing) {
-          f.acc = (f.acc ?? 0) + dt * f.rate;
-          while (f.acc > 1) {
-            f.acc -= 1;
-            const c = f.c;
-            const i = (Math.random() * c.count * f.front) | 0;
-            if (!c.visible[i] || c.fallen[i] || (c.moving[i] && c.delay[i] <= 0 && c.speed[i] > 1.5)) continue;
+        for (const c of firing)
+          eachShot(c, (i) => {
+            if (c.moving[i] && c.delay[i] <= 0 && c.speed[i] > 1.5) return;
             const h = c.heading[i];
             api.smoke.fire(c.x[i] + Math.sin(h) * 1.4, g3(c.x[i], c.z[i]) + 1.45, c.z[i] + Math.cos(h) * 1.4, Math.sin(h), Math.cos(h));
-          }
-        }
+          });
         acc += dt;
         extra?.(acc, dt);
       };
@@ -482,7 +847,7 @@ export function pichinchaLayer() {
       // then Trujillo and Piura, then Paya, Yaguachi and Albion with the ammunition, horses and guns last.
       setLight("night", [-380, 700]);
       api.rain.visible = true;
-      api.rainFocus = [-400, 700];
+      api.rainFocus = [-430, 650];
       column(C.patCol, 0, 2971, trailD(150), 1.0);
       column(C.porters, 0, 160, trailD(1150), 1.0, 2);
       officer(C.patOfficers, 0, ...pathAt(TRAIL, trailD(300)).p, Math.PI);

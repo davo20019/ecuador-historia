@@ -37,13 +37,13 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
   const firstId = document.querySelector(".step")?.dataset.step;
   const start = steps[firstId]?.cam ?? Object.values(steps)[0].cam;
 
-  // Phones: portrait screens see far less width than the wide shots were framed for, and 3x
-  // screens would render 9x the pixels. Pull close shots back a little and cap the pixel ratio.
+  // Phones: 3x screens would render 9x the pixels, so cap the pixel ratio.
   const phone = innerWidth <= 640;
   // Without a working 3D canvas (WebGL blocked, or the GPU ran out of memory) hide the map so the
   // page falls back to the dark background with the text readable, and say why.
   const no3d = (msg) => {
     document.body.classList.add("no-3d");
+    document.body.classList.remove("sheet-mode");
     if (document.getElementById("glLost")) return;
     const el = document.createElement("div");
     el.id = "glLost";
@@ -116,6 +116,28 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
     no3d("Este navegador no pudo iniciar el 3D. El texto de la historia sigue aquí.");
     const noop = new Proxy(() => noop, { get: () => noop });
     return { map: noop, go: () => {} };
+  }
+
+  // ---- Phone sheet ----
+  // On phones the panels scroll by invisibly and the current one is shown in a sheet fixed to the
+  // bottom of the screen, so the scene keeps the top of the screen to itself.
+  let sheet = null;
+  if (phone && document.querySelector(".step")) {
+    document.body.classList.add("sheet-mode");
+    sheet = document.createElement("aside");
+    sheet.className = "sheet";
+    sheet.setAttribute("aria-live", "polite");
+    document.body.appendChild(sheet);
+  }
+  function showPanel(el) {
+    document.querySelectorAll(".step").forEach((x) => x.classList.toggle("active", x === el));
+    if (!sheet || !el) return;
+    sheet.className = el.className.replace(/\bstep\b/, "") + " sheet";
+    sheet.innerHTML = el.innerHTML;
+    sheet.scrollTop = 0;
+    sheet.classList.remove("in");
+    void sheet.offsetWidth;
+    sheet.classList.add("in");
   }
 
   // ---- Routes ----
@@ -236,11 +258,18 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
     const s = steps[stepId];
     if (!s) return;
     current = stepId;
-    // The story panel sits on the left on wide screens and mid-screen on phones: keep the action clear of it.
-    const padding =
-      innerWidth > 640 ? { left: Math.min(480, innerWidth * 0.4), top: 0, right: 0, bottom: 0 } : { top: 60, left: 0, right: 0, bottom: innerHeight * 0.4 };
+    // The story panel sits on the left on wide screens and in a sheet at the bottom on phones: keep
+    // the action in the clear part of the screen above it.
+    const padding = !phone
+      ? { left: Math.min(480, innerWidth * 0.4), top: 0, right: 0, bottom: 0 }
+      : { top: 56, left: 0, right: 0, bottom: (sheet?.offsetHeight ?? innerHeight * 0.4) + 12 };
     const cam = { bearing: 0, ...s.cam, padding };
-    if (phone && cam.zoom > 12) cam.zoom -= Math.min(0.6, (cam.zoom - 12) * 0.15);
+    // Phones see about half the width: pull the very close shots (zoom 18+) back a little.
+    if (phone && cam.zoom > 18) cam.zoom -= Math.min(0.6, (cam.zoom - 18) * 0.25);
+    // Phones: night and dusk scenes read too dark on a small, often dimmed screen; expose them more.
+    if (phone)
+      for (const site of Object.values(sites))
+        if (site.layer?.renderer) site.layer.renderer.toneMappingExposure = s.sky === "night" ? 1.45 : s.sky === "dusk" ? 1.2 : 1;
     // The first step jumps: flying while terrain is still loading drifts the camera.
     if (first || reduceMotion) map.jumpTo(cam);
     else map.flyTo({ ...cam, duration: 3200, essential: true, curve: 1.3 });
@@ -306,7 +335,7 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
     }
   });
 
-  document.querySelector(".step")?.classList.add("active");
+  showPanel(document.querySelector(".step"));
 
   map.on("load", () => {
     // The map never takes input, so the compact attribution would stay expanded over the story.
@@ -318,13 +347,13 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
       (entries) => {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
-          els.forEach((el) => el.classList.toggle("active", el === e.target));
+          showPanel(e.target);
           go(e.target.dataset.step);
         }
       },
-      // Phones: a panel takes over once it reaches the lower part of the screen, so it is read
-      // there while the scene stays visible above it.
-      { rootMargin: innerWidth > 640 ? "-45% 0px -45% 0px" : "-62% 0px -28% 0px" },
+      // Phones: the invisible panels are stacked edge to edge, so the one crossing the middle
+      // line of the screen is the current one.
+      { rootMargin: phone ? "-50% 0px -50% 0px" : "-45% 0px -45% 0px" },
     );
     els.forEach((el) => io.observe(el));
     if (firstId) go(firstId);
@@ -336,6 +365,7 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
   );
   map.getCanvas().addEventListener("webglcontextrestored", () => {
     document.body.classList.remove("no-3d");
+    if (sheet) document.body.classList.add("sheet-mode");
     document.getElementById("glLost")?.remove();
   });
 

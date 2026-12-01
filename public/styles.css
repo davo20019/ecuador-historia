@@ -350,3 +350,68 @@ a {
 .no-3d .step {
   opacity: 1;
 }
+
+/* Phones: the panels scroll by invisibly, stacked edge to edge (each is one stretch of scrolling),
+   and the current one shows in a sheet fixed to the bottom third of the screen. */
+.sheet {
+  display: none;
+}
+.sheet-mode main .step {
+  visibility: hidden;
+  height: 75vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.sheet-mode .sheet {
+  display: block;
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 3;
+  max-height: 42vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+  line-height: 1.42;
+  opacity: 1;
+  pointer-events: auto;
+}
+.sheet-mode .sheet.in {
+  animation: sheet-in 0.35s ease-out;
+}
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.sheet-mode .sheet h1 {
+  font-size: 28px;
+}
+.sheet-mode .sheet h2 {
+  font-size: 19px;
+  margin-bottom: 6px;
+}
+.sheet-mode .sheet p {
+  margin: 0 0 8px;
+}
+.sheet-mode .sheet .src {
+  font-size: 11px;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.sheet-mode .year {
+  top: 60px;
+  font-size: 26px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-mode .sheet.in { animation: none; }
+}
+.sheet-mode .maplibregl-ctrl-bottom-right {
+  top: 96px;
+  bottom: auto;
+}

@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=6";
+import { runStory, off } from "/story.js?v=7";
 import { ch4QuitoLayer, ORIGIN as QUITO, W, CALLE_TALK } from "@scenes/ch4-quito";
 import { ch4ObrajeLayer, ORIGIN as OBRAJE } from "@scenes/ch4-obraje";
 import { ch4YaruquiLayer, ORIGIN as OYAMBARO, TEAM } from "@scenes/ch4-yaruqui";

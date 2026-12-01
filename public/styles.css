@@ -252,9 +252,17 @@ a {
 
 @media (max-width: 640px) {
   .step {
-    margin: 0 16px 80vh;
-    padding: 18px 20px;
+    margin: 0 12px 85vh;
+    padding: 14px 16px;
     max-width: none;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .step h2 {
+    font-size: 21px;
+  }
+  .step .src {
+    font-size: 11.5px;
   }
   .step:first-child {
     margin-top: 40vh;

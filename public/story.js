@@ -214,7 +214,7 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
     current = stepId;
     // The story panel sits on the left on wide screens and mid-screen on phones: keep the action clear of it.
     const padding =
-      innerWidth > 640 ? { left: Math.min(480, innerWidth * 0.4), top: 0, right: 0, bottom: 0 } : { top: 0, left: 0, right: 0, bottom: innerHeight * 0.45 };
+      innerWidth > 640 ? { left: Math.min(480, innerWidth * 0.4), top: 0, right: 0, bottom: 0 } : { top: 60, left: 0, right: 0, bottom: innerHeight * 0.4 };
     const cam = { bearing: 0, ...s.cam, padding };
     // The first step jumps: flying while terrain is still loading drifts the camera.
     if (first || reduceMotion) map.jumpTo(cam);
@@ -242,6 +242,8 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
   document.querySelector(".step")?.classList.add("active");
 
   map.on("load", () => {
+    // The map never takes input, so the compact attribution would stay expanded over the story.
+    document.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
     addRoutes();
     for (const site of Object.values(sites)) map.addLayer(site.layer);
     const els = [...document.querySelectorAll(".step")];
@@ -253,7 +255,9 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
           go(e.target.dataset.step);
         }
       },
-      { rootMargin: "-45% 0px -45% 0px" },
+      // Phones: a panel takes over once it reaches the lower part of the screen, so it is read
+      // there while the scene stays visible above it.
+      { rootMargin: innerWidth > 640 ? "-45% 0px -45% 0px" : "-62% 0px -28% 0px" },
     );
     els.forEach((el) => io.observe(el));
     if (firstId) go(firstId);

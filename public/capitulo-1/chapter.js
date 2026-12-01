@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=1";
+import { runStory, off } from "/story.js?v=2";
 import { realAltoLayer, ORIGIN as REALALTO } from "@scenes/ch1-realalto";
 import { tolitaLayer, ORIGIN as TOLITA } from "@scenes/ch1-tolita";
 import { balsaLayer, ORIGIN as BALSA } from "@scenes/ch1-balsa";
@@ -43,7 +43,7 @@ const STEPS = {
   intro: { cam: { center: [-79.2, -1.2], zoom: 6.1, pitch: 40, bearing: 0 }, year: "", places: ALL, routes: [] },
   "ra-aldea": { cam: { center: off(REALALTO, 20, 10), zoom: 16.3, pitch: 62, bearing: 70 }, year: "2500 a. C.", places: [], routes: [], site: "realalto", scene: "aldea" },
   "ra-plaza": { cam: { center: off(REALALTO, 0, 10), zoom: 18.4, pitch: 66, bearing: 15 }, year: "2500 a. C.", places: [], routes: [], site: "realalto", scene: "plaza" },
-  "ra-casa": { cam: { center: off(REALALTO, 135, 126), zoom: 20.6, pitch: 72, bearing: 125 }, year: "2500 a. C.", places: [], routes: [], site: "realalto", scene: "casa" },
+  "ra-casa": { cam: { center: off(REALALTO, 136, 132), zoom: 20.6, pitch: 72, bearing: 125 }, year: "2500 a. C.", places: [], routes: [], site: "realalto", scene: "casa" },
   pueblos: { cam: { center: [-79.4, -1.0], zoom: 6.6, pitch: 50, bearing: 10 }, year: "", places: [...ALL, "caranqui"], routes: [] },
   "tolita-isla": { cam: { center: off(TOLITA, 0, 0), zoom: 16.2, pitch: 62, bearing: -95 }, year: "100 d. C.", places: [], routes: [], site: "tolita", scene: "isla" },
   "tolita-oro": { cam: { center: off(TOLITA, 150, 23), zoom: 21, pitch: 63, bearing: -100 }, year: "100 d. C.", places: [], routes: [], site: "tolita", scene: "oro" },

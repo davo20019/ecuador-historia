@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=1";
+import { runStory, off } from "/story.js?v=2";
 import { quito5Layer, ORIGIN as QUITO, xz } from "@scenes/ch5-quito";
 import { guayaquilLayer, ORIGIN as GYE } from "@scenes/ch5-guayaquil";
 import { pichinchaLayer, ORIGIN as PICH } from "@scenes/ch5-pichincha";
@@ -66,11 +66,15 @@ const STEPS = {
   "g-day": { cam: { center: off(GYE, -515, 320), zoom: 18.7, pitch: 68, bearing: -100 }, year: "1820", site: "gye", scene: "day1820" },
   huachi: { cam: { center: [-79.15, -1.75], zoom: 7.6, pitch: 60, bearing: 20 }, year: "1821", places: ["guayaquil", "yaguachi", "caminoReal", "tanizahua", "huachi", "quito"], routes: ["protectora"] },
   campaign: { cam: { center: [-78.95, -1.9], zoom: 6.9, pitch: 58, bearing: 15 }, year: "1822", places: ["machala", "cuenca", "tapi", "latacunga", "cotopaxi", "chillos", "quito"], routes: ["sucre"] },
-  "p-march": { cam: { center: off(PICH, -395, 620), zoom: 19.2, pitch: 68, bearing: -70 }, year: "1822", site: "pich", scene: "march", sky: "night", routes: [] },
+  // Close on the column on the path (scenes/ch5-pichincha.js TRAIL), camera downslope to the
+  // north-east looking back along it.
+  "p-march": { cam: { center: off(PICH, -421, 638), zoom: 21, pitch: 71, bearing: -150 }, year: "1822", site: "pich", scene: "march", sky: "night", routes: [] },
   "p-dawn": { cam: { center: off(PICH, -315, 60), zoom: 19.2, pitch: 68, bearing: -60 }, year: "1822", site: "pich", scene: "dawn" },
   "p-contact": { cam: { center: off(PICH, 25, -20), zoom: 18.4, pitch: 60, bearing: -100 }, year: "1822", site: "pich", scene: "contact" },
-  "p-crisis": { cam: { center: off(PICH, -38, 76), zoom: 19.6, pitch: 72, bearing: -100 }, year: "1822", site: "pich", scene: "crisis" },
-  "p-albion": { cam: { center: off(PICH, -250, -215), zoom: 18.9, pitch: 68, bearing: -60 }, year: "1822", site: "pich", scene: "albion" },
+  // Close on the Yaguachi firing line from its north end, Calderón in front of his company.
+  "p-crisis": { cam: { center: off(PICH, -56, 78), zoom: 21, pitch: 72, bearing: -148 }, year: "1822", site: "pich", scene: "crisis" },
+  // Behind the Aragón, looking up the slope at the Albion's line.
+  "p-albion": { cam: { center: off(PICH, -242, -216), zoom: 20.6, pitch: 70, bearing: -100 }, year: "1822", site: "pich", scene: "albion" },
   "p-rout": { cam: { center: off(PICH, 150, 20), zoom: 18.2, pitch: 66, bearing: -80 }, year: "1822", site: "pich", scene: "rout" },
   "q-cap": { cam: { center: off(QUITO, -680, 1050), zoom: 18.2, pitch: 64, bearing: 15 }, year: "1822", site: "quito", scene: "capitulation1822" },
   outro: { cam: { center: [-78.9, -1.5], zoom: 6, pitch: 30, bearing: 0 }, year: "", places: ["quito", "guayaquil", "cuenca"], routes: ["protectora", "sucre"] },

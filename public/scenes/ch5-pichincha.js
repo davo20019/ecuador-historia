@@ -127,17 +127,37 @@ export function pichinchaLayer() {
       patch.mesh.material.bumpScale = 3;
       patch.mesh.material.needsUpdate = true;
       // People and things stand on the patch surface (or on the terrain outside it).
-      const ground3 = (x, z) => patch.heightAt(x, z) ?? (site.groundAt(x, z) ?? 0) + PLIFT;
+      // Surface of the coarse ground (bilinear over its grid), to stand on where it is above the patch.
+      const gpos = ground.mesh.geometry.attributes.position;
+      const GSEG = 260;
+      const gcell = SIZE / GSEG;
+      const coarseAt = (x, z) => {
+        const fx = (x + SIZE / 2) / gcell;
+        const fz = (z + SIZE / 2) / gcell;
+        if (fx < 0 || fz < 0 || fx >= GSEG || fz >= GSEG) return null;
+        const i = fx | 0;
+        const j = fz | 0;
+        const tx = fx - i;
+        const tz = fz - j;
+        const H = (a, b) => gpos.getY(b * (GSEG + 1) + a);
+        return (H(i, j) * (1 - tx) + H(i + 1, j) * tx) * (1 - tz) + (H(i, j + 1) * (1 - tx) + H(i + 1, j + 1) * tx) * tz;
+      };
+      const ground3 = (x, z) => {
+        const p = patch.heightAt(x, z);
+        if (p == null) return (site.groundAt(x, z) ?? 0) + PLIFT;
+        const c = coarseAt(x, z);
+        return c != null && c > p ? c : p;
+      };
       api.ground3 = ground3;
 
       // Vegetation: low shrubs and tussocks; small trees in the ravines (estimate).
       const rand = rng(2405);
       // A shrub: three lumpy blobs. Tussock: a tuft of blades.
       const blob = (r0, x, y, z) => {
-        const g = new THREE.IcosahedronGeometry(r0, 1);
+        const g = new THREE.IcosahedronGeometry(r0, 2);
         const p = g.attributes.position;
         for (let i = 0; i < p.count; i++) {
-          const k = 0.75 + rand() * 0.5;
+          const k = 0.88 + rand() * 0.24;
           p.setXYZ(i, p.getX(i) * k + x, p.getY(i) * k * 0.8 + y, p.getZ(i) * k + z);
         }
         g.deleteAttribute("uv");
@@ -145,11 +165,15 @@ export function pichinchaLayer() {
       };
       const shrubGeo = merge([blob(0.6, 0, 0.45, 0), blob(0.45, 0.45, 0.35, 0.15), blob(0.4, -0.3, 0.3, -0.35)]);
       shrubGeo.computeVertexNormals();
-      const bushes = new THREE.InstancedMesh(shrubGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 5200);
+      const bushes = new THREE.InstancedMesh(shrubGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 5200);
+      // Tussock: a tuft of thin blades leaning out at random.
       const blades = [];
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2;
-        blades.push(new THREE.ConeGeometry(0.07, 0.75, 3, 1).translate(0, 0.35, 0).rotateZ(Math.cos(a) * 0.45).rotateX(Math.sin(a) * 0.45).translate(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1));
+      const br = rng(5);
+      for (let k = 0; k < 16; k++) {
+        const a = br() * Math.PI * 2;
+        const lean = 0.15 + br() * 0.55;
+        const L = 0.4 + br() * 0.35;
+        blades.push(new THREE.ConeGeometry(0.014, L, 3, 1).translate(0, L / 2, 0).rotateZ(Math.cos(a) * lean).rotateX(Math.sin(a) * lean).translate(Math.cos(a) * 0.06, 0, Math.sin(a) * 0.06));
       }
       const tufts = new THREE.InstancedMesh(merge(blades.map((b) => (b.deleteAttribute("uv"), b))), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 20000);
       const m = new THREE.Matrix4();
@@ -175,7 +199,7 @@ export function pichinchaLayer() {
         const near = i < 10000;
         const x = near ? spot[0] + (rand() - 0.5) * 260 : PATCH[0] + (rand() - 0.5) * PATCH[2];
         const z = near ? spot[1] + (rand() - 0.5) * 260 : PATCH[1] + (rand() - 0.5) * PATCH[2];
-        const sc = 0.7 + rand() * 0.8;
+        const sc = 0.6 + rand() * 0.7;
         m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc, sc * (0.7 + rand() * 0.6), sc));
         tufts.setMatrixAt(i, m);
         tufts.setColorAt(i, new THREE.Color().setHSL(0.11 + rand() * 0.05, 0.35 + rand() * 0.2, 0.34 + rand() * 0.14));
@@ -200,8 +224,16 @@ export function pichinchaLayer() {
       };
       seat(bushes, 0);
       seat(tufts, 0);
+      // The coarse ground sinks under the detailed patch, so it never rises through it and hides
+      // the lower half of the figures standing on the patch.
+      const sinkUnder = () => {
+        const pos = ground.mesh.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) if (Math.hypot(pos.getX(i) - PATCH[0], pos.getZ(i) - PATCH[1]) < PATCH[2] * 0.34) pos.setY(i, pos.getY(i) - 8);
+        pos.needsUpdate = true;
+      };
       redrape(site, () => {
         ground.drape();
+        sinkUnder();
         patch.drape();
         seat(bushes, -0.25);
         seat(tufts, -0.1);
@@ -215,13 +247,14 @@ export function pichinchaLayer() {
         C[key] = c;
         return c;
       };
-      const col = (h, s, l) => (i, r) => new THREE.Color().setHSL(h + (r() - 0.5) * 0.01, s, l * (0.85 + r() * 0.25));
+      // Per-man variation: dye lots, fading and wear after weeks of campaign.
+      const col = (h, s, l) => (i, r) => new THREE.Color().setHSL(h + (r() - 0.5) * 0.02, s * (0.75 + r() * 0.35), l * (0.8 + r() * 0.35));
       // Uniform colours: estimates (see fuentes). Colombian line: dark blue coats, white trousers.
       // Albion: red coats in the British manner. Peruvian division: lighter blue. Royalists:
       // undyed grey-white coats and blue trousers, to tell the sides apart.
       const COL = col(0.62, 0.45, 0.2);
-      const WHITE = col(0.1, 0.08, 0.86);
-      const RED = col(0.0, 0.62, 0.36);
+      const WHITE = (i, r) => new THREE.Color().setHSL(0.09 + r() * 0.03, 0.08 + r() * 0.12, 0.6 + r() * 0.2);
+      const RED = col(0.99, 0.7, 0.3);
       const PERU = col(0.58, 0.45, 0.33);
       const ROY = col(0.1, 0.1, 0.72);
       const ROY2 = col(0.6, 0.35, 0.25);
@@ -243,6 +276,8 @@ export function pichinchaLayer() {
       mk("constitucion", aim(0xc0302a), 650, ROY, ROY2, 13);
       mk("aragon", charge(0xc0302a), 594, ROY, ROY2, 14);
       mk("royFlee", shoulder(0xc0302a), 900, ROY, ROY2, 15);
+      // Men reloading in the firing lines (musket grounded, ramming): a share of each line.
+      mk("patLoad", infantryParts({ pose: "rest", hat: "shako", plume: 0xffffff }), 160, COL, WHITE, 22);
       mk("lancers", horseParts({ rider: "lancer" }), 60, (i, r) => new THREE.Color().setHSL(0.07, 0.4, [0.12, 0.2, 0.28, 0.4][i % 4]), COL, 16);
       mk("lancersFoot", charge(0xffffff), 120, COL, WHITE, 17);
       mk("patOfficers", horseParts({ rider: "officer" }), 6, (i, r) => new THREE.Color().setHSL(0.07, 0.35, [0.1, 0.22, 0.32][i % 3]), col(0.62, 0.5, 0.17), 18);
@@ -347,6 +382,7 @@ export function pichinchaLayer() {
     const { C } = api;
     const g3 = api.ground3;
     const used = new Set();
+    C.patLoad.__n = 0;
     for (const c of Object.values(C)) {
       c.visible.fill(0);
       c.fallen.fill(0);
@@ -372,7 +408,7 @@ export function pichinchaLayer() {
         const b = Math.floor(k / cols) * 1.0 + (r() - 0.5) * 0.3 + bend * a * a;
         const i = from + k;
         c.visible[i] = 1;
-        c.place(i, cx + rx * a - fx * b, cz + rz * a - fz * b, h + (r() - 0.5) * 0.15);
+        c.place(i, cx + rx * a - fx * b, cz + rz * a - fz * b, h + (r() - 0.5) * 0.25);
       }
     };
     // A column on the trail: n men, three abreast, head at trail distance d0, walking north.
@@ -390,6 +426,21 @@ export function pichinchaLayer() {
           c.route(i, [[ahead.p[0] + dir[1] * s, ahead.p[1] - dir[0] * s]], speed, 0);
         }
       }
+    };
+    // Hand a share of a line over to men reloading (patLoad), in the same places.
+    const loading = (c, from, n, frac) => {
+      const L = C.patLoad;
+      used.add(L);
+      let j = L.__n ?? 0;
+      for (let k = 0; k < n && j < L.count; k++) {
+        const i = from + k;
+        if (!c.visible[i] || c.fallen[i] || r() > frac) continue;
+        c.visible[i] = 0;
+        L.visible[j] = 1;
+        L.place(j, c.x[i], c.z[i], c.heading[i]);
+        j++;
+      }
+      L.__n = j;
     };
     const fall = (c, from, n, p) => {
       for (let k = 0; k < n; k++) if (r() < p) c.fallen[from + k] = 1;
@@ -496,6 +547,7 @@ export function pichinchaLayer() {
         fall(C.paya, 0, 120, 0.22);
         line(C.yaguachi, 0, 260, -45, 72, EAST, 3, 0.65);
         fall(C.yaguachi, 0, 260, 0.1);
+        loading(C.yaguachi, 0, 260, 0.3);
         line(C.trujillo, 0, 573, -80, 150, EAST, 3);
         for (let i = 0; i < 573; i++) {
           C.trujillo.heading[i] = WEST + (r() - 0.5) * 0.8;
@@ -503,8 +555,8 @@ export function pichinchaLayer() {
         }
         line(C.piura, 0, 453, -300, 330, WEST, 4);
         advance(C.piura, 0, 453, -60, 260, 1.3, 1);
-        line(C.payaRes, 0, 300, -110, 0, EAST, 3);
-        advance(C.payaRes, 0, 300, 95, 0, 2.2, 6);
+        line(C.payaRes, 0, 300, -104, 12, EAST, 3);
+        advance(C.payaRes, 0, 300, 90, 0, 2.2, 2);
         line(C.lancersFoot, 0, 120, -110, 45, EAST, 2);
         line(C.cadiz, 0, 650, 55, -35, WEST, 6);
         line(C.constitucion, 0, 650, 60, 65, WEST, 6);
@@ -516,7 +568,8 @@ export function pichinchaLayer() {
         fire(C.cadiz, 14, 0.34);
         fire(C.constitucion, 14, 0.34);
         // Lt. Abdón Calderón, 3rd company of Yaguachi: four wounds, stayed in the fight (Sucre).
-        line(C.footOfficers, 0, 1, -40, 82, EAST, 1);
+        // His place in the line is an estimate: at the north end, in front of his company.
+        line(C.footOfficers, 0, 1, -41, 50, EAST, 1);
         line(C.footOfficers, 1, 3, -48, -5, EAST, 1);
         const [g1, g2] = api.guns;
         for (const [gun, z] of [[g1, 30], [g2, 44]]) {
@@ -543,15 +596,16 @@ export function pichinchaLayer() {
         fall(C.paya, 0, 120, 0.25);
         line(C.yaguachi, 0, 260, -35, 70, EAST, 2);
         fall(C.yaguachi, 0, 260, 0.18);
+        if (phase === "albion") loading(C.yaguachi, 0, 260, 0.25);
         line(C.payaRes, 0, 300, 30, 0, EAST, 3);
         fall(C.payaRes, 0, 300, 0.08);
-        line(C.footOfficers, 0, 1, -30, 82, EAST, 1);
+        line(C.footOfficers, 0, 1, -31, 50, EAST, 1);
         C.footOfficers.fallen[0] = 1; // Calderón, wounded a fourth time, fell at the end of the fight (López)
         if (!rout) {
           line(C.aragon, 0, 594, -205, -230, WEST * 1.08, 5, 0.65);
           advance(C.aragon, 0, 594, -10, 2, 0.5, 0);
           line(C.albion, 0, 433, -290, -205, EAST * 1.1, 3, 0.65);
-          advance(C.albion, 0, 433, 15, -3, 0.8, 2);
+          advance(C.albion, 0, 433, 28, -3, 1.0, 1);
           line(C.magdalena, 0, 314, -260, -420, Math.PI * 0.9, 3, 0.65);
           advance(C.magdalena, 0, 314, 30, 120, 2.0, 3);
           line(C.cadiz, 0, 650, 70, -35, WEST, 6);

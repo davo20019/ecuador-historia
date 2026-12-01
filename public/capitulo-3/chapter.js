@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=1";
+import { runStory, off } from "/story.js?v=2";
 import { cajamarcaLayer, ORIGIN as CAJAMARCA } from "@scenes/cajamarca";
 import { quitoLayer, ORIGIN as QUITO } from "@scenes/quito";
 import { tiocajasLayer, ORIGIN as TIOCAJAS } from "@scenes/tiocajas";
@@ -80,7 +80,9 @@ const STEPS = {
   ruminahui: { cam: { center: [-78.9, -3.8], zoom: 5.9, pitch: 60, bearing: -10 }, year: "1533", places: ["cajamarca", "tomebamba", "quito", "llanganates"], routes: ["qhapaq", "ruminahui"] },
   benalcazar: { cam: { center: [-79.4, -3.3], zoom: 6.6, pitch: 62, bearing: 15 }, year: "1534", places: ["sanMiguel", "tomebamba", "ingapirca", "tiocajas"], routes: ["qhapaq", "benalcazar"] },
   "tio-lines": { cam: { center: off(TIOCAJAS, 40, 0), zoom: 16.7, pitch: 66, bearing: -15 }, year: "1534", places: [], routes: [], site: "tiocajas", scene: "lines" },
-  "tio-battle": { cam: { center: off(TIOCAJAS, 80, -10), zoom: 17.4, pitch: 64, bearing: -35 }, year: "1534", places: [], routes: [], site: "tiocajas", scene: "battle" },
+  // Close on the melee (scenes/tiocajas.js MELEE = [40, -22]): camera to the south-west, behind
+  // the Cañari, looking north-east at the Inca front; the cavalry charges on the right.
+  "tio-battle": { cam: { center: off(TIOCAJAS, 58, -27), zoom: 21.2, pitch: 72, bearing: 30 }, year: "1534", places: [], routes: [], site: "tiocajas", scene: "battle" },
   // The snowy pass (scenes/ch3-alvarado.js): camera to the west, over the lower slope, looking up
   // toward Chimborazo.
   alvarado: { cam: { center: off(ALVARADO, 20, 0), zoom: 19.2, pitch: 68, bearing: 80 }, year: "1534", places: [], routes: [], site: "alvarado", scene: "pass" },

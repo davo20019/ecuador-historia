@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=1";
+import { runStory, off } from "/story.js?v=2";
 import { quitoLayer, ORIGIN as QUITO, PLAZA, UNIVERSITY_DOOR } from "@scenes/ch6-quito";
 import { guayaquilLayer, ORIGIN as GYE, HOUSE as GYE_HOUSE } from "@scenes/ch6-guayaquil";
 import { tarquiLayer, ORIGIN as TARQUI } from "@scenes/ch6-tarqui";
@@ -65,9 +65,9 @@ const STEPS = {
   distrito: { cam: { center: [-78.9, -1.9], zoom: 6.3, pitch: 40, bearing: 0 }, year: "1824", places: ["quito", "guayaquil", "cuenca", "riobamba", "loja", "pasto", "ibarra", "babahoyo"], routes: ["bolivarN", "bolivarS"] },
   war: { cam: { center: [-79.35, -3.55], zoom: 7.1, pitch: 58, bearing: 15 }, year: "1829", places: ["cuenca", "loja", "saraguro", "giron", "tarqui", "piura", "guayaquil"], routes: ["peru", "colombia"] },
 
-  "tq-night": { cam: { center: L(TARQUI, 230, -250), zoom: 18.0, pitch: 64, bearing: -140 }, year: "1829", places: [], routes: [], site: "tarqui", scene: "night", sky: "night" },
-  "tq-attack": { cam: { center: L(TARQUI, 90, -90), zoom: 18.6, pitch: 66, bearing: -140 }, year: "1829", places: [], routes: [], site: "tarqui", scene: "attack", sky: "dusk" },
-  "tq-cavalry": { cam: { center: L(TARQUI, -220, 380), zoom: 18.1, pitch: 64, bearing: -150 }, year: "1829", places: [], routes: [], site: "tarqui", scene: "cavalry", sky: "day" },
+  "tq-night": { cam: { center: L(TARQUI, 150, -150), zoom: 17.2, pitch: 62, bearing: -140 }, year: "1829", places: [], routes: [], site: "tarqui", scene: "night", sky: "night" },
+  "tq-attack": { cam: { center: L(TARQUI, 40, -52), zoom: 20.2, pitch: 70, bearing: -150 }, year: "1829", places: [], routes: [], site: "tarqui", scene: "attack", sky: "dusk" },
+  "tq-cavalry": { cam: { center: L(TARQUI, -230, 380), zoom: 18.3, pitch: 63, bearing: -150 }, year: "1829", places: [], routes: [], site: "tarqui", scene: "cavalry", sky: "day" },
   "tq-after": { cam: { center: L(TARQUI, 10, 20), zoom: 18.4, pitch: 68, bearing: -130 }, year: "1829", places: [], routes: [], site: "tarqui", scene: "after", sky: "day" },
 
   berruecos: { cam: { center: [-76.6, 2.0], zoom: 6.9, pitch: 55, bearing: -20 }, year: "1830", places: ["bogota", "popayan", "pasto", "berruecos", "quito"], routes: ["sucre1830"] },

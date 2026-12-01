@@ -69,6 +69,24 @@ function incaExtras(extras) {
       geo: merge([at(cyl(0.015, 0.015, 0.8, 5), 0.3, 0.95, 0.1, 0.3), at(sph(0.06, 6, 5), 0.3, 1.33, 0.22)]),
       mat: new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.9, roughness: 0.4 }),
     });
+  if (extras.includes("canari"))
+    out.push({
+      // Cañari: very long hair and "a circular crown of wands, as fine as those of a sieve" (Cieza).
+      geo: merge([
+        at(cyl(0.09, 0.07, 0.55, 6), 0, 1.32, -0.07),
+        at(cyl(0.125, 0.125, 0.06, 10, 1), 0, 1.66, 0),
+        ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) =>
+          at(cyl(0.006, 0.006, 0.16, 3), Math.cos((k / 8) * Math.PI * 2) * 0.12, 1.74, Math.sin((k / 8) * Math.PI * 2) * 0.12),
+        ),
+      ]),
+      mat: new THREE.MeshStandardMaterial({ color: 0x1a140f, roughness: 0.9 }),
+    });
+  if (extras.includes("load"))
+    out.push({
+      // A bundle carried on the back, for people leaving a city.
+      geo: merge([at(new THREE.BoxGeometry(0.4, 0.45, 0.25), 0, 1.2, -0.25)]),
+      mat: new THREE.MeshStandardMaterial({ color: 0x8b7355, roughness: 1 }),
+    });
   return out;
 }
 

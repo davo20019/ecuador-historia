@@ -1,4 +1,6 @@
 import { cajamarcaLayer, ORIGIN as CAJAMARCA } from "@scenes/cajamarca";
+import { quitoLayer, ORIGIN as QUITO } from "@scenes/quito";
+import { tiocajasLayer, ORIGIN as TIOCAJAS } from "@scenes/tiocajas";
 
 // Historia del Ecuador en 3D. Chapter 3: La caída de Quito, 1527–1535.
 // Terrain and imagery stream live from public tile services; nothing is stored here.
@@ -59,18 +61,20 @@ const STEPS = {
   huaynacapac: { cam: { center: [-78.75, -1.6], zoom: 7.2, pitch: 65, bearing: -20 }, year: "1527", places: ["tomebamba", "ingapirca", "quito", "chimborazo"], routes: ["qhapaq"] },
   civilwar: { cam: { center: [-76.2, -7.2], zoom: 4.8, pitch: 50, bearing: 20 }, year: "1532", places: ["quito", "tomebamba", "cajamarca", "huamachuco", "cusco"], routes: ["qhapaq", "generals"] },
   pizarro: { cam: { center: [-79.6, -5.4], zoom: 6.6, pitch: 60, bearing: 10 }, year: "1532", places: ["tumbes", "sanMiguel", "cajamarca"], routes: ["qhapaq", "pizarro"] },
-  "caj-arrive": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.4, pitch: 62, bearing: -80 }, year: "1532", places: [], routes: [], scene: "empty", sky: "day" },
-  "caj-approach": { cam: { center: off(CAJAMARCA, 200, 30), zoom: 16.6, pitch: 70, bearing: -100 }, year: "1532", places: [], routes: [], scene: "approach", sky: "day" },
-  "caj-enter": { cam: { center: off(CAJAMARCA, 30, 20), zoom: 17, pitch: 68, bearing: -70 }, year: "1532", places: [], routes: [], scene: "enter", sky: "dusk" },
-  "caj-valverde": { cam: { center: off(CAJAMARCA, 12, 10), zoom: 19.6, pitch: 74, bearing: -85 }, year: "1532", places: [], routes: [], scene: "valverde", sky: "dusk" },
-  "caj-attack": { cam: { center: off(CAJAMARCA, 10, -10), zoom: 17.3, pitch: 64, bearing: -50 }, year: "1532", places: [], routes: [], scene: "attack", sky: "dusk" },
-  "caj-after": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.8, pitch: 60, bearing: -110 }, year: "1532", places: [], routes: [], scene: "after", sky: "night" },
+  "caj-arrive": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.4, pitch: 62, bearing: -80 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "empty", sky: "day" },
+  "caj-approach": { cam: { center: off(CAJAMARCA, 200, 30), zoom: 16.6, pitch: 70, bearing: -100 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "approach", sky: "day" },
+  "caj-enter": { cam: { center: off(CAJAMARCA, 30, 20), zoom: 17, pitch: 68, bearing: -70 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "enter", sky: "dusk" },
+  "caj-valverde": { cam: { center: off(CAJAMARCA, 12, 10), zoom: 19.6, pitch: 74, bearing: -85 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "valverde", sky: "dusk" },
+  "caj-attack": { cam: { center: off(CAJAMARCA, 10, -10), zoom: 17.3, pitch: 64, bearing: -50 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "attack", sky: "dusk" },
+  "caj-after": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.8, pitch: 60, bearing: -110 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "after", sky: "night" },
   ransom: { cam: { center: P.cajamarca, zoom: 9, pitch: 60, bearing: -30 }, year: "1533", places: ["cajamarca"], routes: ["qhapaq"] },
   ruminahui: { cam: { center: [-78.9, -3.8], zoom: 5.9, pitch: 60, bearing: -10 }, year: "1533", places: ["cajamarca", "tomebamba", "quito", "llanganates"], routes: ["qhapaq", "ruminahui"] },
   benalcazar: { cam: { center: [-79.4, -3.3], zoom: 6.6, pitch: 62, bearing: 15 }, year: "1534", places: ["sanMiguel", "tomebamba", "ingapirca", "tiocajas"], routes: ["qhapaq", "benalcazar"] },
-  tiocajas: { cam: { center: P.tiocajas, zoom: 10.2, pitch: 72, bearing: -25 }, year: "1534", places: ["tiocajas", "chimborazo"], routes: ["benalcazar"] },
+  "tio-lines": { cam: { center: off(TIOCAJAS, 40, 0), zoom: 16.7, pitch: 66, bearing: -15 }, year: "1534", places: [], routes: [], site: "tiocajas", scene: "lines" },
+  "tio-battle": { cam: { center: off(TIOCAJAS, 80, -10), zoom: 17.4, pitch: 64, bearing: -35 }, year: "1534", places: [], routes: [], site: "tiocajas", scene: "battle" },
   alvarado: { cam: { center: [-79.2, -1.35], zoom: 7.6, pitch: 66, bearing: 70 }, year: "1534", places: ["puertoViejo", "chimborazo", "colta", "tiocajas"], routes: ["benalcazar", "alvarado"] },
-  quito: { cam: { center: P.quito, zoom: 10.4, pitch: 70, bearing: -40 }, year: "1534", places: ["quito"], routes: ["benalcazar2"], burn: true },
+  "quito-burn": { cam: { center: off(QUITO, 100, 0), zoom: 16.2, pitch: 66, bearing: -90 }, year: "1534", places: [], routes: [], site: "quito", scene: "burning", sky: "dusk" },
+  "quito-arrive": { cam: { center: off(QUITO, 120, 250), zoom: 16.4, pitch: 64, bearing: -30 }, year: "1534", places: [], routes: [], site: "quito", scene: "arrive" },
   end: { cam: { center: [-78.45, -0.75], zoom: 8.2, pitch: 65, bearing: 10 }, year: "1535", places: ["quito", "llanganates"],routes: ["qhapaq"] },
   why: { cam: { center: [-78.4, -1.6], zoom: 6.2, pitch: 45, bearing: 0 }, year: "", places: ["quito", "tomebamba", "cajamarca"], routes: ["qhapaq", "pizarro", "ruminahui", "benalcazar", "benalcazar2", "alvarado"] },
   outro: { cam: { center: [-78.4, -1.6], zoom: 5.8, pitch: 30, bearing: 0 }, year: "", places: [], routes: [] },
@@ -301,7 +305,7 @@ function go(stepId) {
   first = false;
   yearEl.textContent = s.year;
   map.setSky({ ...map.getStyle().sky, ...SKIES[s.sky ?? "day"] });
-  if (s.scene) cajamarca.setPhase(s.scene);
+  if (s.site) SITES[s.site].setPhase(s.scene);
   showPlaces(s.places);
   showRoutes(s.routes);
   fireEl.classList.toggle("show", !!s.burn);
@@ -310,6 +314,7 @@ function go(stepId) {
 document.querySelector(".step").classList.add("active");
 
 const cajamarca = cajamarcaLayer();
+const SITES = { cajamarca, quito: quitoLayer(), tiocajas: tiocajasLayer() };
 
 // MapLibre 4 freezes terrain elevation during a flight and only unfreezes it when the flight
 // finishes. A flight interrupted by fast scrolling leaves it frozen at a stale value, which puts
@@ -323,7 +328,7 @@ map.on("moveend", () => {
 
 map.on("load", () => {
   addRoutes();
-  map.addLayer(cajamarca.layer);
+  for (const site of Object.values(SITES)) map.addLayer(site.layer);
   const steps = [...document.querySelectorAll(".step")];
   const io = new IntersectionObserver(
     (entries) => {
@@ -340,4 +345,4 @@ map.on("load", () => {
 });
 
 // Debug handle for the console.
-window.__historia = { map, go, STEPS, cajamarca };
+window.__historia = { map, go, STEPS, cajamarca, SITES };

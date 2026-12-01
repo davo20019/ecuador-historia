@@ -2,7 +2,7 @@
 // Every choice here is tied to a source in /fuentes.html. Where the sources say nothing
 // (plaza size and orientation, gate positions, door shapes) the model uses a stated estimate.
 import * as THREE from "three";
-import { SiteLayer, canvasTexture, rng, addSun } from "@scenes/engine";
+import { SiteLayer, canvasTexture, rng, addSun, billboard, faceCamera } from "@scenes/engine";
 import { Crowd, checkerTunic, clothTexture } from "@scenes/figures";
 
 // Plaza center. The Inca plaza lay roughly where the Plaza de Armas is today.
@@ -453,7 +453,9 @@ function litter(group, lordColor) {
   return { group: g, lord };
 }
 
-function smoke(group) {
+function smoke(site, parent) {
+  const group = new THREE.Group();
+  parent.add(group);
   const tex = canvasTexture(64, 64, (g, w, h) => {
     const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     grad.addColorStop(0, "rgba(235,232,225,0.9)");
@@ -463,7 +465,7 @@ function smoke(group) {
   });
   const puffs = [];
   for (let i = 0; i < 60; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 }));
+    const s = billboard(tex, { opacity: 0 });
     s.visible = false;
     group.add(s);
     puffs.push({ s, life: 0, vx: 0, vy: 0, vz: 0 });
@@ -486,6 +488,7 @@ function smoke(group) {
       }
     },
     update(dt) {
+      faceCamera(site, group);
       flash.intensity *= Math.pow(0.001, dt);
       for (const p of puffs) {
         if (!p.s.visible) continue;
@@ -668,7 +671,7 @@ export function cajamarcaLayer() {
 
       api.litterA = litter(site.root, 0x2a4a9a);
       api.litterB = litter(site.root, 0x7a2a3a);
-      api.smoke = smoke(site.root);
+      api.smoke = smoke(site, site.root);
 
       const all = [...api.groups.map((g) => g.crowd), foot, horses, friar, interp, gunners];
       site.onUpdate((dt) => {

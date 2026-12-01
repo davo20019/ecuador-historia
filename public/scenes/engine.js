@@ -97,6 +97,22 @@ export class SiteLayer {
   }
 }
 
+// A camera-facing quad. THREE.Sprite does not billboard under MapLibre's combined projection
+// matrix, so these are plain planes turned toward the map bearing every frame (see faceCamera).
+export function billboard(map, opts = {}) {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, ...opts }),
+  );
+  mesh.userData.billboard = true;
+  return mesh;
+}
+
+export function faceCamera(site, group) {
+  const b = (-site.map.getBearing() * Math.PI) / 180;
+  for (const o of group.children) if (o.userData.billboard) o.rotation.y = b;
+}
+
 // Canvas texture helper.
 export function canvasTexture(w, h, draw, { repeat = [1, 1], srgb = true } = {}) {
   const c = document.createElement("canvas");
@@ -139,4 +155,123 @@ export function addSun(site, { azimuth = 250, elevation = 8, color = 0xffb070, i
   sun.shadow.normalBias = 0.4;
   site.scene.add(sun, sun.target);
   return { sun, hemi };
+}
+
+// A square of period ground draped over the terrain, fading out at the edges.
+// Returns { mesh, drape() }; drape() returns true once every sample was available.
+export function drapedGround(site, size, map, { segments = 110, lift = 1.2 } = {}) {
+  const geo = new THREE.PlaneGeometry(size, size, segments, segments).rotateX(-Math.PI / 2);
+  const alpha = canvasTexture(256, 256, (g, w, h) => {
+    const grad = g.createRadialGradient(w / 2, h / 2, w * 0.32, w / 2, h / 2, w * 0.5);
+    grad.addColorStop(0, "#fff");
+    grad.addColorStop(1, "#000");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+  }, { srgb: false });
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, alphaMap: alpha, transparent: true, roughness: 1 }));
+  mesh.receiveShadow = true;
+  site.root.add(mesh);
+  return {
+    mesh,
+    drape() {
+      const pos = geo.attributes.position;
+      let ok = true;
+      for (let i = 0; i < pos.count; i++) {
+        const y = site.groundAt(pos.getX(i), pos.getZ(i));
+        if (y == null) ok = false;
+        pos.setY(i, (y ?? 0) + lift);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      return ok;
+    },
+  };
+}
+
+// Seat each instance of an InstancedMesh on the terrain, plus offsetFn(i).
+export function liftInstances(site, mesh, offsetFn = () => 0) {
+  const m = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, m);
+    v.setFromMatrixPosition(m);
+    const y = site.groundAt(v.x, v.z);
+    if (y == null) continue;
+    m.elements[13] = y + offsetFn(i);
+    mesh.setMatrixAt(i, m);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+// Run `drape` whenever the origin altitude is known, and again after moves until it succeeds.
+export function keepDraped(site, drape, minZoom = 13) {
+  let done = false;
+  site.onAltitude = () => (done = drape());
+  site.map.on("moveend", () =>
+    setTimeout(() => {
+      if (!done && site.altitude != null && site.map.getZoom() > minZoom) done = drape();
+    }, 1500),
+  );
+}
+
+// Rising smoke columns (and optional fire glow) at given local points.
+export function smokeColumns(site, points, { fire = true, height = 120 } = {}) {
+  const tex = canvasTexture(64, 64, (g, w, h) => {
+    const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    grad.addColorStop(0, "rgba(150,144,136,0.95)");
+    grad.addColorStop(0.5, "rgba(120,114,106,0.5)");
+    grad.addColorStop(1, "rgba(110,104,96,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+  });
+  const glowTex = canvasTexture(64, 64, (g, w, h) => {
+    const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    grad.addColorStop(0, "rgba(255,170,60,1)");
+    grad.addColorStop(0.4, "rgba(255,90,20,0.6)");
+    grad.addColorStop(1, "rgba(255,60,10,0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+  });
+  const group = new THREE.Group();
+  site.root.add(group);
+  const puffs = [];
+  const r = rng(99);
+  for (const p of points) {
+    if (fire) {
+      const glow = billboard(glowTex, { blending: THREE.AdditiveBlending });
+      glow.scale.set(22, 16, 1);
+      glow.userData.base = p;
+      glow.userData.glow = true;
+      group.add(glow);
+      puffs.push({ s: glow, glow: true, p, t: r() * 10 });
+    }
+    for (let k = 0; k < 10; k++) {
+      const s = billboard(tex);
+      group.add(s);
+      puffs.push({ s, p, life: k / 10, speed: 0.06 + r() * 0.04, drift: (r() - 0.5) * 6 });
+    }
+  }
+  const update = (dt) => {
+    if (!group.visible) return;
+    faceCamera(site, group);
+    for (const q of puffs) {
+      const gy = site.groundAt(q.p[0], q.p[1]) ?? 0;
+      if (q.glow) {
+        q.t += dt;
+        q.s.position.set(q.p[0], gy + 8, q.p[1]);
+        const f = 0.8 + Math.sin(q.t * 9) * 0.1 + Math.sin(q.t * 23) * 0.06;
+        q.s.scale.set(22 * f, 16 * f, 1);
+        continue;
+      }
+      q.life += dt * q.speed;
+      if (q.life > 1) q.life -= 1;
+      const y = gy + 4 + q.life * height;
+      q.s.position.set(q.p[0] + q.drift * q.life * 6 + q.life * q.life * 90, y, q.p[1] + q.life * 20);
+      const sc = 16 + q.life * 95;
+      q.s.scale.set(sc, sc, 1);
+      q.s.material.opacity = Math.min(1, (1 - q.life) * 1.3) * Math.min(1, q.life * 6);
+    }
+  };
+  site.onUpdate(update);
+  return group;
 }

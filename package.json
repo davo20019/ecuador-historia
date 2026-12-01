@@ -1,0 +1,15 @@
+{
+  "name": "ecuador-historia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Historia del Ecuador en 3D, a companion of Ecuador Abierto. Terrain and imagery stream live from public tile services; only the story is static.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "license": "MIT"
+}

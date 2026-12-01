@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>La caída de Quito, 1527–1535 · Historia del Ecuador en 3D</title>
+    <meta
+      name="description"
+      content="Recorre en 3D sobre los Andes cómo cayó el norte del Tahuantinsuyo: Huayna Cápac, Atahualpa, Cajamarca, Rumiñahui y la fundación española de Quito."
+    />
+    <meta name="theme-color" content="#0b2545" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Ecuador Abierto · Historia" />
+    <meta property="og:locale" content="es_EC" />
+    <meta property="og:title" content="La caída de Quito, 1527–1535 · Historia del Ecuador en 3D" />
+    <meta
+      property="og:description"
+      content="Atahualpa, Cajamarca, Rumiñahui y la fundación española de Quito, recorridos en 3D sobre los Andes."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+    <link rel="stylesheet" href="/styles.css?v=2" />
+  </head>
+  <body>
+    <div id="map" aria-label="Mapa 3D de los Andes"></div>
+    <div class="year" id="year" aria-live="polite"></div>
+
+    <header class="top">
+      <a href="https://ecuadorabierto.com/" class="brand">Ecuador Abierto</a>
+      <span class="crumb">Historia · Capítulo 3</span>
+    </header>
+
+    <main id="story">
+      <section class="step hero" data-step="intro">
+        <p class="kicker">Historia del Ecuador en 3D · Capítulo 3</p>
+        <h1>La caída de Quito</h1>
+        <p class="lede">
+          En ocho años, entre 1527 y 1535, el norte del Tahuantinsuyo pasó de ser el centro de poder de
+          los incas a ser una ciudad española. Esta es la historia de cómo pasó, sobre los mismos Andes
+          donde ocurrió.
+        </p>
+        <p class="hint">Baja para empezar ↓</p>
+      </section>
+
+      <section class="step" data-step="qhapaq">
+        <p class="date">Hacia 1500</p>
+        <h2>Un imperio unido por un camino</h2>
+        <p>
+          El Tahuantinsuyo iba desde el sur de Colombia hasta Chile. Lo unía el Qhapaq Ñan, una red de
+          caminos de más de 30.000 km que corría por la sierra. Por ese camino viajarán todos los
+          ejércitos de esta historia.
+        </p>
+        <p>
+          Los incas habían conquistado el actual Ecuador hacía poco, en guerras largas contra los
+          cañaris y los pueblos del norte. En Yahuarcocha, la "laguna de sangre", la resistencia
+          terminó en una masacre.
+        </p>
+      </section>
+
+      <section class="step" data-step="huaynacapac">
+        <p class="date">Hacia 1527</p>
+        <h2>Huayna Cápac muere en Quito</h2>
+        <p>
+          Huayna Cápac gobernó largos años desde el norte, entre Tomebamba (hoy Cuenca) y Quito, que
+          funcionaban casi como una segunda capital.
+        </p>
+        <p>
+          Murió hacia 1527, probablemente de viruela. La epidemia había llegado desde las colonias
+          españolas antes que los propios españoles. Su heredero murió también. El imperio quedó sin un
+          sucesor claro.
+        </p>
+      </section>
+
+      <section class="step" data-step="civilwar">
+        <p class="date">1529–1532</p>
+        <h2>Dos hermanos, una guerra</h2>
+        <p>
+          Huáscar gobernaba desde Cusco. Atahualpa tenía el ejército veterano del norte, con base en
+          Quito. La guerra entre los dos destrozó el imperio.
+        </p>
+        <p>
+          Los generales de Atahualpa, Quizquiz, Chalcuchímac y Rumiñahui, avanzaron hacia el sur y en
+          1532 derrotaron y capturaron a Huáscar cerca de Cusco. Atahualpa esperaba en Cajamarca para
+          ser coronado.
+        </p>
+      </section>
+
+      <section class="step" data-step="pizarro">
+        <p class="date">1532</p>
+        <h2>Llega Pizarro</h2>
+        <p>
+          Francisco Pizarro desembarcó en Tumbes y fundó San Miguel de Piura. Con unos 168 hombres, 62 a
+          caballo, subió la cordillera hacia Cajamarca.
+        </p>
+        <p>
+          Atahualpa sabía que venían. Acababa de ganar una guerra con decenas de miles de soldados y no
+          los vio como una amenaza.
+        </p>
+      </section>
+
+      <section class="step" data-step="cajamarca">
+        <p class="date">16 de noviembre de 1532</p>
+        <h2>La emboscada de Cajamarca</h2>
+        <p>
+          Atahualpa entró en la plaza de Cajamarca con miles de acompañantes casi sin armas. Los
+          españoles, escondidos en los edificios, atacaron con caballos, espadas y arcabuces. Mataron a
+          miles en pocas horas y capturaron al Inca.
+        </p>
+      </section>
+
+      <section class="step" data-step="ransom">
+        <p class="date">1532–1533</p>
+        <h2>Un cuarto lleno de oro</h2>
+        <p>
+          Para salvar su vida, Atahualpa ofreció llenar un cuarto de oro y dos de plata. Desde la cárcel
+          ordenó matar a Huáscar. El rescate llegó desde todo el imperio y fue fundido.
+        </p>
+        <p>
+          Los españoles lo ejecutaron igual, por garrote, en 1533. La fecha exacta se discute: 26 de
+          julio o 29 de agosto.
+        </p>
+      </section>
+
+      <section class="step" data-step="ruminahui">
+        <p class="date">1533</p>
+        <h2>Rumiñahui vuelve al norte</h2>
+        <p>
+          Rumiñahui, "ojo de piedra", era uno de los generales de Atahualpa. Al saber de la ejecución
+          regresó a Quito con sus tropas y organizó la defensa del norte por su cuenta.
+        </p>
+        <p>
+          Según la leyenda, escondió en las montañas de los Llanganates el oro que iba en camino a
+          Cajamarca. Nunca se ha encontrado.
+        </p>
+      </section>
+
+      <section class="step" data-step="benalcazar">
+        <p class="date">1534</p>
+        <h2>Benalcázar sube con los cañaris</h2>
+        <p>
+          Sebastián de Benalcázar salió de San Miguel de Piura hacia Quito con unos 200 españoles. Lo
+          acompañaban miles de cañaris, que odiaban a los incas por la conquista de sus tierras y por
+          las represalias de Atahualpa durante la guerra civil.
+        </p>
+        <p>
+          Esa alianza importó tanto como los caballos: la mayoría de los que pelearon contra Rumiñahui
+          eran andinos.
+        </p>
+      </section>
+
+      <section class="step" data-step="tiocajas">
+        <p class="date">Mayo de 1534</p>
+        <h2>Tiocajas</h2>
+        <p>
+          En la llanura de Tiocajas, al sur de Riobamba, Rumiñahui enfrentó a Benalcázar. Cavó hoyos y
+          trampas contra los caballos. La batalla fue dura y sin un vencedor claro, pero los
+          españoles siguieron avanzando hacia el norte.
+        </p>
+      </section>
+
+      <section class="step" data-step="alvarado">
+        <p class="date">1534</p>
+        <h2>Una carrera por Quito</h2>
+        <p>
+          Pedro de Alvarado llegó desde Guatemala por la costa de Manabí, sin permiso de Pizarro, para
+          quedarse con Quito. Cruzó la cordillera junto al Chimborazo y perdió a muchos de sus hombres y
+          de sus cargadores por el frío.
+        </p>
+        <p>
+          Diego de Almagro se adelantó, fundó Santiago de Quito cerca de la laguna de Colta en agosto de
+          1534 y le compró la retirada a Alvarado.
+        </p>
+      </section>
+
+      <section class="step" data-step="quito">
+        <p class="date">6 de diciembre de 1534</p>
+        <h2>Quito arde</h2>
+        <p>
+          Cuando Benalcázar llegó, Rumiñahui ya había quemado y vaciado la ciudad. No dejó nada que los
+          españoles pudieran tomar.
+        </p>
+        <p>
+          Sobre esas ruinas se asentó la villa de San Francisco de Quito, cuya fundación se celebra
+          cada 6 de diciembre.
+        </p>
+      </section>
+
+      <section class="step" data-step="end">
+        <p class="date">1535</p>
+        <h2>El fin de Rumiñahui</h2>
+        <p>
+          Rumiñahui siguió peleando desde las montañas hasta que fue capturado. Los españoles lo
+          torturaron para que revelara dónde estaba el oro. No lo dijo. Fue ejecutado en Quito en 1535.
+        </p>
+        <p>Hoy es uno de los héroes nacionales del Ecuador.</p>
+      </section>
+
+      <section class="step" data-step="why">
+        <h2>¿Cómo ganaron tan pocos?</h2>
+        <ol class="why">
+          <li><strong>La viruela</strong> mató a gran parte de la población, y al Inca, antes de la conquista.</li>
+          <li><strong>La guerra civil</strong> dejó al imperio dividido y agotado.</li>
+          <li><strong>Los aliados indígenas</strong>, como los cañaris, pelearon junto a los españoles.</li>
+          <li><strong>Caballos y acero</strong> ayudaron, pero solos no habrían bastado.</li>
+        </ol>
+      </section>
+
+      <section class="step outro" data-step="outro">
+        <h2>Próximos capítulos</h2>
+        <ul class="chapters">
+          <li><span>1</span> Los pueblos antes de los incas: Valdivia, cañaris, quitus-caras</li>
+          <li><span>2</span> La conquista inca del norte</li>
+          <li class="current"><span>3</span> La caída de Quito, 1527–1535</li>
+          <li><span>4</span> La Real Audiencia de Quito</li>
+          <li><span>5</span> Independencia: del 10 de agosto al Pichincha</li>
+          <li><span>6</span> La Gran Colombia y la República, 1822–1830</li>
+        </ul>
+        <p class="note">
+          Las rutas son aproximadas. Las fechas siguen las fuentes de la época, que a veces no
+          coinciden.
+        </p>
+        <p><a href="https://ecuadorabierto.com/">← Volver a Ecuador Abierto</a></p>
+      </section>
+    </main>
+
+    <noscript><p class="noscript">Este recorrido necesita JavaScript para mostrar el mapa 3D.</p></noscript>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="/app.js?v=5"></script>
+  </body>
+</html>

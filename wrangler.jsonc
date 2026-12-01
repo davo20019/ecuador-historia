@@ -1,0 +1,9 @@
+{
+  // Static site: Workers Static Assets only, no Worker script.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ecuador-historia",
+  "compatibility_date": "2026-10-01",
+  "routes": [{ "pattern": "historia.ecuadorabierto.com", "custom_domain": true }],
+  "workers_dev": true,
+  "assets": { "directory": "./public" }
+}

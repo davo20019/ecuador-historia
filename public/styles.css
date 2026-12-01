@@ -370,9 +370,8 @@ a {
   right: 8px;
   bottom: max(8px, env(safe-area-inset-bottom));
   z-index: 3;
-  max-height: 42vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  max-height: 50vh;
+  overflow: hidden;
   margin: 0;
   padding: 12px 14px;
   border-radius: 14px;
@@ -381,6 +380,10 @@ a {
   font-size: 14px;
   line-height: 1.42;
   opacity: 1;
+  /* Swipes on the sheet scroll the page (the story); only its links take taps. */
+  pointer-events: none;
+}
+.sheet-mode .sheet a {
   pointer-events: auto;
 }
 .sheet-mode .sheet.in {
@@ -414,4 +417,7 @@ a {
 .sheet-mode .maplibregl-ctrl-bottom-right {
   top: 96px;
   bottom: auto;
+}
+.sheet-mode .sheet.outro {
+  max-height: 66vh;
 }

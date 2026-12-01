@@ -1,3 +1,5 @@
+import { cajamarcaLayer, ORIGIN as CAJAMARCA } from "@scenes/cajamarca";
+
 // Historia del Ecuador en 3D. Chapter 3: La caída de Quito, 1527–1535.
 // Terrain and imagery stream live from public tile services; nothing is stored here.
 // Coordinates are [lng, lat]. Routes are approximate, drawn along the Qhapaq Ñan.
@@ -57,7 +59,12 @@ const STEPS = {
   huaynacapac: { cam: { center: [-78.75, -1.6], zoom: 7.2, pitch: 65, bearing: -20 }, year: "1527", places: ["tomebamba", "ingapirca", "quito", "chimborazo"], routes: ["qhapaq"] },
   civilwar: { cam: { center: [-76.2, -7.2], zoom: 4.8, pitch: 50, bearing: 20 }, year: "1532", places: ["quito", "tomebamba", "cajamarca", "huamachuco", "cusco"], routes: ["qhapaq", "generals"] },
   pizarro: { cam: { center: [-79.6, -5.4], zoom: 6.6, pitch: 60, bearing: 10 }, year: "1532", places: ["tumbes", "sanMiguel", "cajamarca"], routes: ["qhapaq", "pizarro"] },
-  cajamarca: { cam: { center: P.cajamarca, zoom: 11, pitch: 72, bearing: 40 }, year: "1532", places: ["cajamarca"], routes: ["pizarro"] },
+  "caj-arrive": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.4, pitch: 62, bearing: -80 }, year: "1532", places: [], routes: [], scene: "empty", sky: "day" },
+  "caj-approach": { cam: { center: off(CAJAMARCA, 200, 30), zoom: 16.6, pitch: 70, bearing: -100 }, year: "1532", places: [], routes: [], scene: "approach", sky: "day" },
+  "caj-enter": { cam: { center: off(CAJAMARCA, 30, 20), zoom: 17, pitch: 68, bearing: -70 }, year: "1532", places: [], routes: [], scene: "enter", sky: "dusk" },
+  "caj-valverde": { cam: { center: off(CAJAMARCA, 12, 10), zoom: 19.6, pitch: 74, bearing: -85 }, year: "1532", places: [], routes: [], scene: "valverde", sky: "dusk" },
+  "caj-attack": { cam: { center: off(CAJAMARCA, 10, -10), zoom: 17.3, pitch: 64, bearing: -50 }, year: "1532", places: [], routes: [], scene: "attack", sky: "dusk" },
+  "caj-after": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.8, pitch: 60, bearing: -110 }, year: "1532", places: [], routes: [], scene: "after", sky: "night" },
   ransom: { cam: { center: P.cajamarca, zoom: 9, pitch: 60, bearing: -30 }, year: "1533", places: ["cajamarca"], routes: ["qhapaq"] },
   ruminahui: { cam: { center: [-78.9, -3.8], zoom: 5.9, pitch: 60, bearing: -10 }, year: "1533", places: ["cajamarca", "tomebamba", "quito", "llanganates"], routes: ["qhapaq", "ruminahui"] },
   benalcazar: { cam: { center: [-79.4, -3.3], zoom: 6.6, pitch: 62, bearing: 15 }, year: "1534", places: ["sanMiguel", "tomebamba", "ingapirca", "tiocajas"], routes: ["qhapaq", "benalcazar"] },
@@ -67,6 +74,17 @@ const STEPS = {
   end: { cam: { center: [-78.45, -0.75], zoom: 8.2, pitch: 65, bearing: 10 }, year: "1535", places: ["quito", "llanganates"],routes: ["qhapaq"] },
   why: { cam: { center: [-78.4, -1.6], zoom: 6.2, pitch: 45, bearing: 0 }, year: "", places: ["quito", "tomebamba", "cajamarca"], routes: ["qhapaq", "pizarro", "ruminahui", "benalcazar", "benalcazar2", "alvarado"] },
   outro: { cam: { center: [-78.4, -1.6], zoom: 5.8, pitch: 30, bearing: 0 }, year: "", places: [], routes: [] },
+};
+
+// Offset a [lng, lat] by meters east (dx) and south (dz).
+function off([lng, lat], dx, dz) {
+  return [lng + dx / (111320 * Math.cos((lat * Math.PI) / 180)), lat - dz / 111320];
+}
+
+const SKIES = {
+  day: { "sky-color": "#7fb2e5", "horizon-color": "#dfe9f3", "fog-color": "#dfe9f3" },
+  dusk: { "sky-color": "#4f6fa8", "horizon-color": "#f2b27a", "fog-color": "#e7b48c" },
+  night: { "sky-color": "#1b2540", "horizon-color": "#8a5a4a", "fog-color": "#4a3a40" },
 };
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -125,7 +143,7 @@ const map = new maplibregl.Map({
         paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#0b2545" },
       },
     ],
-    terrain: { source: "dem", exaggeration: 1.6 },
+    terrain: { source: "dem", exaggeration: 1 },
   },
 });
 
@@ -255,6 +273,17 @@ const yearEl = document.getElementById("year");
 let current = null;
 let first = true;
 
+function settle(stepId, cam, tries) {
+  // Not "idle": the 3D layer repaints every frame, so the map never goes idle.
+  map.once("moveend", () => setTimeout(() => {
+    if (current !== stepId || tries <= 0) return;
+    const off = Math.abs(map.getPitch() - cam.pitch) > 2 || Math.abs(map.getZoom() - cam.zoom) > 0.1;
+    if (!off) return;
+    settle(stepId, cam, tries - 1);
+    map.easeTo({ ...cam, duration: reduceMotion ? 0 : 1200 });
+  }, 1500));
+}
+
 function go(stepId) {
   if (stepId === current) return;
   current = stepId;
@@ -266,8 +295,13 @@ function go(stepId) {
   const cam = { ...s.cam, padding };
   if (first || reduceMotion) map.jumpTo(cam);
   else map.flyTo({ ...cam, duration: 3200, essential: true, curve: 1.3 });
+  // MapLibre clamps the camera when it arrives before the terrain tiles have loaded.
+  // Once the map settles, ease back to the intended view (a few tries).
+  settle(stepId, cam, 3);
   first = false;
   yearEl.textContent = s.year;
+  map.setSky({ ...map.getStyle().sky, ...SKIES[s.sky ?? "day"] });
+  if (s.scene) cajamarca.setPhase(s.scene);
   showPlaces(s.places);
   showRoutes(s.routes);
   fireEl.classList.toggle("show", !!s.burn);
@@ -275,8 +309,21 @@ function go(stepId) {
 
 document.querySelector(".step").classList.add("active");
 
+const cajamarca = cajamarcaLayer();
+
+// MapLibre 4 freezes terrain elevation during a flight and only unfreezes it when the flight
+// finishes. A flight interrupted by fast scrolling leaves it frozen at a stale value, which puts
+// every later camera inside the mountains. Unfreeze once the camera has stopped.
+map.on("moveend", () => {
+  if (!map.isMoving() && map._elevationFreeze) {
+    map._elevationFreeze = false;
+    map.triggerRepaint();
+  }
+});
+
 map.on("load", () => {
   addRoutes();
+  map.addLayer(cajamarca.layer);
   const steps = [...document.querySelectorAll(".step")];
   const io = new IntersectionObserver(
     (entries) => {
@@ -291,3 +338,6 @@ map.on("load", () => {
   steps.forEach((el) => io.observe(el));
   go("intro");
 });
+
+// Debug handle for the console.
+window.__historia = { map, go, STEPS, cajamarca };

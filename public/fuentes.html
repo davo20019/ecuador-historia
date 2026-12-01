@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Fuentes · La caída de Quito · Historia del Ecuador en 3D</title>
+    <meta name="description" content="Las crónicas y estudios detrás de la reconstrucción en 3D, y qué partes del modelo son estimaciones." />
+    <meta name="theme-color" content="#0b2545" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ink: #0b2545;
+        --muted: #5a6b85;
+        --line: #dde3ee;
+        --brand: #034ea2;
+        --bg: #f4f6fa;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      body::before {
+        content: "";
+        display: block;
+        height: 8px;
+        background: linear-gradient(#ffd100 0 50%, #034ea2 50% 75%, #d52b1e 75%);
+      }
+      main { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+      h1, h2 { font-family: "Fraunces", Georgia, serif; line-height: 1.2; }
+      h1 { font-size: 36px; margin: 8px 0 12px; }
+      h2 { font-size: 24px; margin: 40px 0 10px; }
+      a { color: var(--brand); }
+      .back { font-size: 14px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+      th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+      th { color: var(--muted); font-weight: 600; }
+      .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+      .ok { background: #e3f3e8; color: #1d6b3a; }
+      .est { background: #fff4c2; color: #6b5200; }
+      .no { background: #fde6e4; color: #8e2018; }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 6px; }
+      .muted { color: var(--muted); font-size: 14px; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) { --ink: #e6edf8; --muted: #9fb0c8; --line: #2a3a55; --brand: #7fb2ff; --bg: #0b1626; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="back"><a href="/">← Volver al recorrido</a></p>
+      <h1>Fuentes y decisiones del modelo</h1>
+      <p>
+        Las escenas en 3D siguen lo que escribieron quienes estuvieron allí. Cuando los testigos no
+        coinciden, lo decimos. Cuando no dicen nada, el modelo usa una estimación y aquí la marcamos.
+      </p>
+      <p>
+        <span class="tag ok">Fuente</span> lo dice un testigo.
+        <span class="tag est">Estimación</span> no está en las fuentes; es una suposición razonable.
+        <span class="tag no">Desconocido</span> nadie lo registró.
+      </p>
+
+      <h2>Crónicas de testigos</h2>
+      <ul>
+        <li>
+          Francisco de Xerez, <em>Verdadera relación de la conquista del Perú</em>, 1534. Secretario de
+          Pizarro, estuvo en Cajamarca. Traducción de C. Markham en
+          <a href="https://archive.org/details/reportsondiscove00markrich">Reports on the Discovery of Peru</a>
+          (Hakluyt Society, 1872), que incluye también la carta de Hernando Pizarro (1533) y notas de la
+          Relación anónima (1534).
+        </li>
+        <li>
+          Pedro Pizarro, <em>Relación del descubrimiento y conquista de los reinos del Perú</em>, 1571.
+          Estuvo en Cajamarca de joven.
+          <a href="https://archive.org/details/relationofdiscov00pizauoft">Traducción de P. A. Means, 1921</a>.
+        </li>
+        <li>
+          Pedro Cieza de León, <em>Crónica del Perú</em>, primera parte, 1553. Vio Tomebamba y Quito pocos
+          años después.
+          <a href="https://archive.org/details/travelsofpedrode33ciez">Traducción de C. Markham, 1864</a>.
+        </li>
+        <li>
+          Titu Cusi Yupanqui, <em>Instrucción</em>, 1570; Cristóbal de Mena, 1534; Juan Ruiz de Arce,
+          c. 1545. Citados de segunda mano; aún no los leímos directamente.
+        </li>
+      </ul>
+
+      <h2>Estudios</h2>
+      <ul>
+        <li>W. H. Prescott, <em>History of the Conquest of Peru</em>, 1847. <a href="https://archive.org/details/historyofconqperu00presuoft">archive.org</a></li>
+        <li>B. Lavallé, <em>Francisco Pizarro</em>, IFEA, 2004. <a href="https://books.openedition.org/ifea/935">OpenEdition</a></li>
+        <li>T. L. Bray, entradas "Tomebamba" e "Ingapirca", <em>Encyclopedia of Latin American History and Culture</em>.</li>
+        <li>R. McCaa y otros, "Why Blame Smallpox?", 2011, sobre la epidemia que mató a Huayna Cápac.</li>
+        <li>W. G. Lovell, <em>Death in the Snow</em>, McGill-Queen's, 2022, sobre la marcha de Alvarado.</li>
+      </ul>
+
+      <h2 id="cajamarca">La plaza de Cajamarca</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Forma</td><td>Tres galpones "en forma de triángulo" (Hernando Pizarro). Xerez solo dice que era cercada.</td><td><span class="tag ok">Fuente</span> triangular</td></tr>
+        <tr><td>Tamaño</td><td>"Mayor que ninguna de España" (Xerez). No hay medidas.</td><td><span class="tag est">Estimación</span> unos 200 m por lado</td></tr>
+        <tr><td>Orientación y ubicación exacta</td><td>No registrada. Hoy se ubica bajo la Plaza de Armas.</td><td><span class="tag est">Estimación</span></td></tr>
+        <tr><td>Galpones</td><td>Más de 200 pasos de largo, muros de piedra de tres estados, techo de paja y madera (Xerez). "Muchas puertas, todas grandes" hacia la plaza (Pedro Pizarro). Pedro Pizarro habla de un solo galpón grande.</td><td><span class="tag ok">Fuente</span> tres galpones de piedra con techo de paja; <span class="tag est">Estimación</span> largo de unos 120 m</td></tr>
+        <tr><td>Forma de las puertas</td><td>No descrita.</td><td><span class="tag est">Estimación</span> trapezoidal, la forma inca usual</td></tr>
+        <tr><td>Muro de la plaza</td><td>Pizarro lo derribó después por "muy bajo" (Xerez).</td><td><span class="tag est">Estimación</span> 2,2 m de adobe</td></tr>
+        <tr><td>Puertas de la plaza</td><td>Dos, que salían a las calles (Xerez). No dice dónde.</td><td><span class="tag est">Estimación</span> posición</td></tr>
+        <tr><td>Fortaleza</td><td>De piedra, "delante de la plaza, hacia el campo", unida a ella por una escalera (Xerez).</td><td><span class="tag ok">Fuente</span> lado del campo; <span class="tag est">Estimación</span> forma escalonada y tamaño</td></tr>
+        <tr><td>Pueblo</td><td>Unos 2.000 habitantes, al pie de un cerro, con una legua de llano al frente (Xerez).</td><td><span class="tag ok">Fuente</span> número; <span class="tag est">Estimación</span> casas de adobe y paja</td></tr>
+        <tr><td>Campamento inca</td><td>A una legua (Xerez, Hernando Pizarro) o media legua (Pedro Pizarro), en los baños.</td><td>No modelado todavía</td></tr>
+      </table>
+
+      <h2 id="procesion">La procesión</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Cuántos entraron</td><td>"Cinco o seis mil" (Hernando Pizarro). Xerez habla de 30.000 a 40.000 en total, contando a los que se quedaron afuera.</td><td><span class="tag ok">Fuente</span> unas 4.700 figuras</td></tr>
+        <tr><td>Barrenderos</td><td>Escuadrón con librea a cuadros, quitando pajas y barriendo (Xerez). 300 jóvenes (Relación), 300–400 (H. Pizarro), 2.000 (P. Pizarro).</td><td><span class="tag ok">Fuente</span> 320</td></tr>
+        <tr><td>Lanceros a cuadros</td><td>1.000 hombres con picas tostadas sin hierro, librea a cuadros blancos y colorados (Relación).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Bailarines</td><td>Tres escuadrones con distintos trajes, bailando y cantando (Xerez). Colores no descritos.</td><td><span class="tag est">Estimación</span> colores</td></tr>
+        <tr><td>Martillos</td><td>Un escuadrón con martillos de cobre y plata (Relación).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Patenas y coronas</td><td>Gente con armaduras, grandes patenas y coronas de oro y plata (Xerez).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Litera de Atahualpa</td><td>Forrada de plumas de guacamayo de muchos colores, con chapas de oro y plata (Xerez). Cargada por 80 señores vestidos de azul; collar de esmeraldas (Relación).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Segunda litera</td><td>El señor de Chincha (Pedro Pizarro). Xerez menciona otras dos literas y dos hamacas.</td><td><span class="tag ok">Fuente</span> una de ellas</td></tr>
+        <tr><td>Armas ocultas</td><td>Hondas y piedras bajo las camisetas (Xerez, H. Pizarro).</td><td>No visibles, como entonces</td></tr>
+      </table>
+
+      <h2 id="valverde">Valverde y el libro</h2>
+      <ul>
+        <li>Xerez: Valverde se acercó con una cruz y un libro; Atahualpa lo hojeó y lo arrojó "cinco o seis pasos".</li>
+        <li>Pedro Pizarro: era un breviario; se lo dio cerrado, Atahualpa no pudo abrirlo y lo tiró.</li>
+        <li>Titu Cusi (de segunda mano): una versión distinta, sin la escena del libro.</li>
+      </ul>
+
+      <h2 id="ataque">El ataque</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Hora</td><td>"Ya se había puesto el sol" (Xerez). Pedro Pizarro: llegaron tres horas antes del anochecer.</td><td><span class="tag ok">Fuente</span> después del ocaso</td></tr>
+        <tr><td>Españoles</td><td>62 de a caballo y 102 de a pie en la revista de San Miguel (Xerez). La cifra de 168 es de historiadores modernos.</td><td><span class="tag ok">Fuente</span> 62 y 102</td></tr>
+        <tr><td>Dónde esperaban</td><td>Caballería con Hernando Pizarro y Hernando de Soto; infantería con Francisco y Juan Pizarro; todos en los galpones (Pedro Pizarro).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>La señal</td><td>Pizarro entra con cuatro hombres, toma a Atahualpa del brazo y grita "¡Santiago!"; luego disparan (Xerez).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Artillería</td><td>Candía en la fortaleza "con sus tiros" (Xerez); "una pieza pequeña" (Pedro Pizarro). Las cifras de 2 o 4 cañones no tienen respaldo en estas crónicas.</td><td><span class="tag est">Estimación</span> una pieza</td></tr>
+        <tr><td>Cascos</td><td>No descritos. El morrión con cresta es probablemente posterior a 1532.</td><td><span class="tag est">Estimación</span> casco de ala simple</td></tr>
+        <tr><td>La pared derribada</td><td>La multitud derribó un lienzo de la pared al huir (Pedro Pizarro; su medida es exagerada).</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> qué lado</td></tr>
+        <tr><td>Duración</td><td>Como media hora (Xerez).</td><td>Acelerado</td></tr>
+        <tr><td>Muertos</td><td>2.000 en la plaza y el campo (Xerez); 6.000–7.000 (Mena); 7.000 (Ruiz de Arce).</td><td><span class="tag ok">Fuente</span> mostramos una parte, sin sangre</td></tr>
+      </table>
+
+      <h2 id="rescate">El rescate y la ejecución</h2>
+      <ul>
+        <li>Cuarto del oro: 22 × 17 pies hasta una raya blanca a estado y medio (Xerez); 35 × 17–18 pies (Hernando Pizarro). El "Cuarto del Rescate" actual mide 11,8 × 7,3 m y no coincide.</li>
+        <li>Ejecución de Atahualpa: 26 de julio de 1533 según el consenso actual; 29 de agosto según Prescott.</li>
+      </ul>
+
+      <h2>Quito, 1533–1535</h2>
+      <ul>
+        <li>Rumiñahui quemó Quito antes de que llegaran los españoles. Fue ejecutado en Quito el 25 de junio de 1535 según el libro del Cabildo (citado de segunda mano).</li>
+        <li>Tiocajas: mayo o julio de 1534, según la fuente; sin vencedor claro.</li>
+        <li>Alvarado: unos 500 españoles; perdió una cuarta parte y al menos 2.000 auxiliares indígenas (Prescott; Lovell suma unos 2.000 indígenas forzados a ir con él).</li>
+        <li>Santiago de Quito, cerca de Riobamba: 15 de agosto de 1534. San Francisco de Quito: acta del 28 de agosto de 1534; asentamiento del 6 de diciembre de 1534.</li>
+        <li>El trazado de la Quito inca es casi desconocido: la ciudad española se construyó encima.</li>
+      </ul>
+
+      <h2>Lo que todavía falta verificar</h2>
+      <ul class="muted">
+        <li>Leer directamente a Estete, Ruiz de Arce, Betanzos y Titu Cusi.</li>
+        <li>Las cifras de Hemming, <em>The Conquest of the Incas</em> (1970).</li>
+        <li>Estudios arqueológicos sobre la plaza inca de Cajamarca.</li>
+        <li>Medidas del óvalo de Ingapirca (Alcina Franch, 1978).</li>
+      </ul>
+      <p class="muted">
+        El relieve y las imágenes del mapa se cargan en vivo de servicios públicos (Mapzen Terrain Tiles
+        y Sentinel-2 cloudless de EOX). Este sitio no guarda datos.
+      </p>
+    </main>
+  </body>
+</html>

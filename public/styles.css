@@ -299,3 +299,13 @@ a {
 @media (prefers-reduced-motion: reduce) {
   .fire::before { animation: none; }
 }
+
+/* Source line under each panel. */
+.src {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #dde3ee;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}

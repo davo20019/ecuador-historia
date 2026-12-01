@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { SiteLayer, canvasTexture, rng, addSun, billboard, faceCamera } from "@scenes/engine";
 import { mergeGeometries as mergeGeos } from "three/addons/utils/BufferGeometryUtils.js";
-import { Crowd, checkerTunic, clothTexture } from "@scenes/figures";
+import { Crowd, checkerTunic, clothTexture, at, sph, cap, merge, faceGeo, shadeFaces } from "@scenes/figures";
 import { ransomRoom } from "@scenes/ch3-rescate";
 import { adobeTex as adobeTex2, grainTex } from "@scenes/ch3-common";
 
@@ -47,6 +47,9 @@ const sideOf = (k) => {
   return [P[k], P[(k + 1) % 3]];
 };
 const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+// Where Valverde and the interpreter stand before Atahualpa's litter (litter at c, facing +z).
+const FRIAR_AT = (c) => [c[0] - 2.2, c[1] + 3.6];
+const INTERP_AT = (c) => [c[0] - 3.3, c[1] + 2.8];
 const centroid = () => {
   const P = LAYOUT.plaza;
   return [(P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][1] + P[1][1] + P[2][1]) / 3];
@@ -470,12 +473,20 @@ function litter(group, lordColor) {
   const lord = new THREE.Group();
   const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.4, 0.75, 12), new THREE.MeshStandardMaterial({ color: lordColor, roughness: 0.9 }));
   robe.position.y = 2.5;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.7 }));
+  // Xerez: "el rostro grande". Head with a face (eyes, brows, mouth, shading) and short black hair.
+  const R = [0.1, 0.122, 0.106];
+  const face = faceGeo(0, 0, { r: R, jaw: false, nose: true });
+  const head = new THREE.Mesh(
+    merge([at(sph(1, 10, 8), 0, 0, 0, 0, 0, 0, ...R), at(new THREE.CylinderGeometry(0.045, 0.05, 0.1, 7), 0, -0.14, -0.01), ...face.skin]),
+    shadeFaces(new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.7 })),
+  );
   head.position.y = 3.0;
-  head.scale.y = 1.15;
-  // Royal fringe on the brow (mascaypacha); collar of emeralds (Relación).
-  const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.04), new THREE.MeshStandardMaterial({ color: 0xb3121a }));
-  fringe.position.set(0, 2.98, 0.11);
+  const hair = new THREE.Mesh(merge([at(cap(1), 0, 0.012, -0.006, -0.25, 0, 0, R[0] + 0.006, R[1] + 0.004, R[2] + 0.006)]), new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.9 }));
+  const dark = new THREE.Mesh(merge(face.dark), new THREE.MeshStandardMaterial({ color: 0x1c120d, roughness: 0.6 }));
+  head.add(hair, dark);
+  // Royal fringe on the brow (mascaypacha), over the forehead above the eyes; collar of emeralds (Relación).
+  const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.03), new THREE.MeshStandardMaterial({ color: 0xb3121a }));
+  fringe.position.set(0, 3.06, 0.1);
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 16), new THREE.MeshStandardMaterial({ color: 0x1f9e5a, metalness: 0.3, roughness: 0.2 }));
   collar.rotation.x = Math.PI / 2;
   collar.position.y = 2.82;
@@ -691,6 +702,7 @@ export function cajamarcaLayer() {
         tint: (i, r) => new THREE.Color().setHSL(0.06, 0.45 + r() * 0.2, [0.1, 0.18, 0.26, 0.32, 0.65][(r() * 5) | 0]),
         tint2: doublet,
       });
+      for (let i = 0; i < horses.count; i++) horses.alt[i] = i % 4 === 2 ? 1 : 0;
       // Fray Vicente de Valverde, Dominican: white habit under a black cape.
       const friar = new Crowd(site.root, "spaniard", 1, { tint: () => new THREE.Color(0x15130f), seed: 7 });
       friar.meshes[3].visible = false;
@@ -913,7 +925,8 @@ export function cajamarcaLayer() {
       api.litterA.group.visible = api.litterB.group.visible = true;
       placeInPlaza(false);
     } else if (phase === "valverde") {
-      light("dusk");
+      // Just before the attack ("ya se había puesto el sol"): the last of the sunset light.
+      light("sunset");
       api.litterA.group.visible = api.litterB.group.visible = true;
       placeInPlaza(true);
       // Valverde comes out of the hall where Pizarro waited and walks to the litter.
@@ -921,17 +934,24 @@ export function cajamarcaLayer() {
       const start = lerp2(h.a, h.b, 0.5);
       show(friar, true);
       show(interp, true);
-      friar.place(0, start[0] - h.nx * 2, start[1] - h.nz * 2);
-      interp.place(0, start[0] - h.nx * 2 + 1, start[1] - h.nz * 2);
-      friar.route(0, [[center[0] - 3, center[1] - 1]], 0.9, 1);
-      interp.route(0, [[center[0] - 3, center[1] + 0.2]], 0.9, 1);
+      // He is shown on the last stretch of his walk, so that he reaches the litter while the panel is
+      // read; he stops in front of it and to its right, the interpreter beside him (estimate).
+      const from = [start[0] - h.nx * 2, start[1] - h.nz * 2];
+      const s0 = lerp2(from, FRIAR_AT(center), 0.86);
+      friar.place(0, s0[0], s0[1]);
+      interp.place(0, s0[0] + 1, s0[1]);
+      // The last tiny step turns them toward Atahualpa.
+      const toward = (p) => [p[0] + (center[0] - p[0]) * 0.08, p[1] + (center[1] - p[1]) * 0.08];
+      friar.route(0, [FRIAR_AT(center), toward(FRIAR_AT(center))], 0.9, 1);
+      interp.route(0, [INTERP_AT(center), toward(INTERP_AT(center))], 0.9, 1);
     } else if (phase === "attack") {
       light("dusk");
       placeInPlaza(true);
       show(friar, true);
       show(interp, true);
-      friar.place(0, center[0] - 3, center[1] - 1);
-      interp.place(0, center[0] - 3, center[1] + 0.2);
+      const face = (p) => Math.atan2(center[0] - p[0], center[1] - p[1]);
+      friar.place(0, ...FRIAR_AT(center), face(FRIAR_AT(center)));
+      interp.place(0, ...INTERP_AT(center), face(INTERP_AT(center)));
       const h0 = api.halls[0];
       const mid0 = lerp2(h0.a, h0.b, 0.5);
       friar.moveTo(0, mid0[0] - h0.nx * 3, mid0[1] - h0.nz * 3, 1.8, 0.2);
@@ -959,8 +979,9 @@ export function cajamarcaLayer() {
           api.smoke.fire(top[0] - 1, y, top[1], [-top[0] / d, -top[1] / d]);
           for (let i = 0; i < horses.count; i++) {
             horses.visible[i] = 1;
-            // Lance couched as they come out; each rider thrusts at his own pace.
-            horses.action[i] = 3;
+            // Lance couched as they come out; each rider thrusts at his own pace. One in four with the
+            // sword in hand instead, cutting (estimate: Xerez does not say which weapon they used).
+            horses.action[i] = horses.alt[i] ? 1 : 3;
             const h = api.halls[i < 31 ? 1 : 2];
             const door = h.doorPts[i % h.doorPts.length];
             horses.route(

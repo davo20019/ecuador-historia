@@ -2,7 +2,7 @@
 // Shared by the ch4-* scenes. Sizes in meters; local frame +x east, +y up, +z south.
 import * as THREE from "three";
 import { canvasTexture, rng, billboard } from "@scenes/engine";
-import { at, cyl, sph, cap, merge, clothTexture } from "@scenes/figures";
+import { at, cyl, sph, cap, merge, clothTexture, faceGeo } from "@scenes/figures";
 
 // ---------------------------------------------------------------------------
 // Textures. Each represents a known patch of world (noted), so UVs are in meters / size.
@@ -581,13 +581,17 @@ const M = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, ...o });
 const cloth = () => clothTexture();
 const skinMat = (hex) => M({ color: hex, roughness: 0.7 });
 const head = (y = 1.5, s = 1) => at(sph(0.098 * s), 0, y, 0.005, 0, 0, 0, 1, 1.15, 1);
+// Face (see faceGeo): shading shell, brow, ears and nose with the head; eyes, brows and mouth dark.
+const faceR = (s) => ({ r: [0.098 * s, 0.1127 * s, 0.098 * s], jaw: false });
+const headF = (y = 1.5, s = 1) => [head(y, s), ...faceGeo(y, 0.005, { ...faceR(s), nose: true }).skin];
+const faceD = (y = 1.5, s = 1) => ({ geo: merge(faceGeo(y, 0.005, faceR(s)).dark), mat: M({ color: 0x1c120d, roughness: 0.6 }) });
 
 // Indigenous man in Quito. Juan y Ulloa: white cotton drawers, a black cotton frock and a capisayo.
 export function indioKind({ hat = false } = {}) {
   return [
     { geo: merge([at(cyl(0.05, 0.05, 0.46), -0.08, 0.23, 0), at(cyl(0.05, 0.05, 0.46), 0.08, 0.23, 0),
       at(cyl(0.04, 0.043, 0.3), -0.23, 0.86, 0.04, 0.2, 0, 0.1), at(cyl(0.04, 0.043, 0.3), 0.23, 0.86, 0.04, 0.2, 0, -0.1),
-      at(cyl(0.045, 0.05, 0.08), 0, 1.42, 0), head(1.5)]), mat: skinMat(0xffffff), skin: true },
+      at(cyl(0.045, 0.05, 0.08), 0, 1.42, 0), ...headF(1.5)]), mat: skinMat(0xffffff), skin: true },
     // Drawers (white cotton).
     { geo: merge([at(cyl(0.075, 0.07, 0.36), -0.085, 0.6, 0), at(cyl(0.075, 0.07, 0.36), 0.085, 0.6, 0)]),
       mat: M({ map: cloth(), color: 0xe9e4d8 }) },
@@ -597,6 +601,7 @@ export function indioKind({ hat = false } = {}) {
     { geo: merge([at(cyl(0.2, 0.33, 0.42), 0, 1.16, 0, 0, 0, 0, 1, 1, 0.72)]), mat: M({ map: cloth() }), tint2: true },
     { geo: merge([at(cap(0.104), 0, 1.53, -0.01), at(cyl(0.07, 0.05, 0.32), 0, 1.33, -0.07)]), mat: M({ color: 0x14100d }) },
     ...(hat ? [{ geo: merge([at(cyl(0.22, 0.22, 0.02, 14), 0, 1.62, 0), at(cyl(0.1, 0.11, 0.11, 10), 0, 1.68, 0)]), mat: M({ color: 0x2b2520 }) }] : []),
+    faceD(1.5),
   ];
 }
 
@@ -605,29 +610,31 @@ export function indiaKind({ load = false } = {}) {
   return [
     { geo: merge([at(cyl(0.04, 0.04, 0.12), -0.07, 0.06, 0.02), at(cyl(0.04, 0.04, 0.12), 0.07, 0.06, 0.02),
       at(cyl(0.035, 0.04, 0.28), -0.2, 0.84, 0.06, 0.4, 0, 0.12), at(cyl(0.035, 0.04, 0.28), 0.2, 0.84, 0.06, 0.4, 0, -0.12),
-      at(cyl(0.04, 0.045, 0.07), 0, 1.33, 0), head(1.41, 0.95)]), mat: skinMat(0xffffff), skin: true },
+      at(cyl(0.04, 0.045, 0.07), 0, 1.33, 0), ...headF(1.41, 0.95)]), mat: skinMat(0xffffff), skin: true },
     { geo: merge([at(cyl(0.16, 0.24, 0.84, 7), 0, 0.53, 0)]), mat: M({ map: cloth() }), tint: true },
     { geo: merge([at(cyl(0.17, 0.25, 0.38), 0, 1.1, 0)]), mat: M({ map: cloth() }), tint2: true },
     { geo: merge([at(cap(0.1), 0, 1.44, -0.01), at(cyl(0.06, 0.04, 0.5), 0, 1.15, -0.09)]), mat: M({ color: 0x120e0b }) },
     ...(load ? [{ geo: merge([at(sph(0.2, 7, 5), 0, 1.12, -0.24, 0, 0, 0, 1, 1.1, 0.8)]), mat: M({ map: cloth(), color: 0xb08a5a }) }] : []),
+    faceD(1.41, 0.95),
   ];
 }
 
 // Mestizo man. Juan y Ulloa: mestizos "wear blue cloth, manufactured in this country": a long cape and a hat.
 export function mestizoKind() {
   return [
-    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.42, 0), head(1.5)]), mat: skinMat(0xffffff), skin: true },
+    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.42, 0), ...headF(1.5)]), mat: skinMat(0xffffff), skin: true },
     { geo: merge([at(cyl(0.05, 0.05, 0.55), -0.085, 0.28, 0), at(cyl(0.05, 0.05, 0.55), 0.085, 0.28, 0)]), mat: M({ color: 0x2b2722 }) },
     { geo: merge([at(cyl(0.16, 0.18, 0.45), 0, 1.15, 0), at(cyl(0.18, 0.16, 0.25), 0, 0.78, 0)]), mat: M({ map: cloth(), color: 0x6b5a48 }) },
     { geo: merge([at(cyl(0.2, 0.36, 0.86, 8), 0, 0.98, -0.02)]), mat: M({ map: cloth() }), tint: true },
     { geo: merge([at(cyl(0.24, 0.24, 0.02, 14), 0, 1.62, 0), at(cyl(0.1, 0.11, 0.12, 10), 0, 1.68, 0)]), mat: M({ color: 0x231d18 }) },
+    faceD(1.5),
   ];
 }
 
 // Spaniard or creole in 18th-century dress: knee-length coat, breeches, stockings, three-cornered hat.
 export function caballeroKind({ cape = false } = {}) {
   return [
-    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.44, 0), head(1.52)]), mat: skinMat(0xd6ac8c) },
+    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.44, 0), ...headF(1.52)]), mat: skinMat(0xd6ac8c) },
     { geo: merge([at(cyl(0.048, 0.05, 0.5), -0.085, 0.25, 0), at(cyl(0.048, 0.05, 0.5), 0.085, 0.25, 0)]), mat: M({ color: 0xd8d2c4 }) },
     { geo: merge([at(cyl(0.16, 0.25, 0.9, 8), 0, 0.95, 0),
       at(cyl(0.045, 0.05, 0.55), -0.23, 1.08, 0, 0, 0, 0.12), at(cyl(0.045, 0.05, 0.55), 0.23, 1.08, 0, 0, 0, -0.12)]),
@@ -636,47 +643,52 @@ export function caballeroKind({ cape = false } = {}) {
     // Tricorne: a low crown and an upturned three-cornered brim.
     { geo: merge([at(cyl(0.1, 0.105, 0.1, 10), 0, 1.65, 0), at(cyl(0.21, 0.19, 0.06, 3), 0, 1.63, 0, 0, Math.PI, 0)]), mat: M({ color: 0x15120f }) },
     { geo: merge([at(cyl(0.012, 0.012, 0.8, 4), -0.2, 0.62, -0.06, 0.35, 0, 0.1)]), mat: M({ color: 0xb0b0b0, metalness: 0.8, roughness: 0.4 }) },
+    faceD(1.52),
   ];
 }
 
 // Woman of the city in a long skirt and a dark mantle over head and shoulders (estimate from period dress).
 export function damaKind() {
   return [
-    { geo: merge([at(cyl(0.04, 0.045, 0.07), 0, 1.33, 0), head(1.41, 0.95)]), mat: skinMat(0xffffff), skin: true },
+    { geo: merge([at(cyl(0.04, 0.045, 0.07), 0, 1.33, 0), ...headF(1.41, 0.95)]), mat: skinMat(0xffffff), skin: true },
     { geo: merge([at(cyl(0.17, 0.36, 0.92, 9), 0, 0.46, 0)]), mat: M({ map: cloth() }), tint: true },
-    { geo: merge([at(cyl(0.15, 0.27, 0.6, 9), 0, 1.12, -0.01), at(sph(0.125, 8, 5), 0, 1.45, -0.02, 0, 0, 0, 1, 1.05, 1)]), mat: M({ map: cloth(), color: 0x191514 }) },
+    { geo: merge([at(cyl(0.15, 0.27, 0.6, 9), 0, 1.12, -0.01), at(sph(0.125, 8, 5), 0, 1.45, -0.045, 0, 0, 0, 1, 1.05, 1)]), mat: M({ map: cloth(), color: 0x191514 }) },
+    faceD(1.41, 0.95),
   ];
 }
 
 // Friar: full-length habit with hood and cord. Color by order (tint).
 export function frailKind() {
   return [
-    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.42, 0), head(1.5)]), mat: skinMat(0xcfa587) },
+    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.42, 0), ...headF(1.5)]), mat: skinMat(0xcfa587) },
     { geo: merge([at(cyl(0.17, 0.29, 1.4, 8), 0, 0.72, 0), at(cyl(0.2, 0.21, 0.22, 8), 0, 1.33, -0.01),
       at(cyl(0.05, 0.06, 0.55), -0.2, 1.05, 0.08, 0.6, 0, 0.1), at(cyl(0.05, 0.06, 0.55), 0.2, 1.05, 0.08, 0.6, 0, -0.1)]),
       mat: M({ map: cloth() }), tint: true },
     { geo: merge([at(new THREE.TorusGeometry(0.2, 0.012, 3, 10), 0, 0.98, 0, Math.PI / 2), at(cyl(0.01, 0.01, 0.5, 3), 0.12, 0.72, 0.16)]), mat: M({ color: 0xe6e0d0 }) },
+    faceD(1.5),
   ];
 }
 
 // Judge (oidor) of the Audiencia, 16th century: long black gown (garnacha), white ruff, black cap.
 export function oidorKind() {
   return [
-    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.44, 0), head(1.52)]), mat: skinMat(0xd6ac8c) },
+    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.44, 0), ...headF(1.52)]), mat: skinMat(0xd6ac8c) },
     { geo: merge([at(cyl(0.17, 0.3, 1.42, 8), 0, 0.72, 0), at(cyl(0.05, 0.06, 0.6), -0.22, 1.0, 0.05, 0.3, 0, 0.12), at(cyl(0.05, 0.06, 0.6), 0.22, 1.0, 0.05, 0.3, 0, -0.12),
       at(cyl(0.1, 0.11, 0.08, 10), 0, 1.66, 0)]), mat: M({ map: cloth(), color: 0x161414 }) },
     { geo: merge([at(cyl(0.15, 0.15, 0.07, 12), 0, 1.4, 0)]), mat: M({ color: 0xf1ede4 }) },
+    faceD(1.52),
   ];
 }
 
 // 16th-century Spaniard: doublet and breeches, cape and soft cap (gorra).
 export function vecino16Kind() {
   return [
-    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.44, 0), head(1.52)]), mat: skinMat(0xd6ac8c) },
+    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.44, 0), ...headF(1.52)]), mat: skinMat(0xd6ac8c) },
     { geo: merge([at(cyl(0.05, 0.055, 0.58), -0.085, 0.29, 0), at(cyl(0.05, 0.055, 0.58), 0.085, 0.29, 0)]), mat: M({ color: 0x2a2420 }) },
     { geo: merge([at(cyl(0.17, 0.19, 0.5, 8), 0, 1.15, 0), at(cyl(0.21, 0.17, 0.3, 8), 0, 0.78, 0)]), mat: M({ map: cloth() }), tint: true },
     { geo: merge([at(cyl(0.21, 0.3, 0.6, 8), 0, 1.15, -0.04, 0, 0, 0, 1, 1, 0.8)]), mat: M({ map: cloth(), color: 0x1e1a18 }) },
     { geo: merge([at(cyl(0.13, 0.11, 0.07, 10), 0, 1.65, 0)]), mat: M({ color: 0x15120f }) },
+    faceD(1.52),
   ];
 }
 
@@ -688,27 +700,30 @@ export function arcabuceroKind() {
       at(new THREE.BoxGeometry(0.02, 0.08, 0.26), 0, 1.75, 0), at(cyl(0.18, 0.2, 0.36, 10), 0, 1.18, 0.01)]),
       mat: M({ color: 0xa9adb3, metalness: 0.85, roughness: 0.35 }) },
     { geo: merge([at(cyl(0.016, 0.02, 1.3, 5), 0.2, 1.38, -0.05, -0.9, 0, 0)]), mat: M({ color: 0x3a2a1c }) },
+    faceD(1.52),
   ];
 }
 
 // Soldier, 1760s: blue coat, white breeches, tricorne, musket.
 export function soldado18Kind() {
   return [
-    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.44, 0), head(1.52)]), mat: skinMat(0xffffff), skin: true },
+    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.44, 0), ...headF(1.52)]), mat: skinMat(0xffffff), skin: true },
     { geo: merge([at(cyl(0.05, 0.05, 0.52), -0.085, 0.26, 0), at(cyl(0.05, 0.05, 0.52), 0.085, 0.26, 0)]), mat: M({ color: 0xe0dccf }) },
     { geo: merge([at(cyl(0.16, 0.24, 0.86, 8), 0, 0.97, 0)]), mat: M({ map: cloth(), color: 0x24325a }) },
     { geo: merge([at(cyl(0.1, 0.105, 0.1, 10), 0, 1.65, 0), at(cyl(0.21, 0.19, 0.06, 3), 0, 1.63, 0, 0, Math.PI, 0)]), mat: M({ color: 0x15120f }) },
     { geo: merge([at(cyl(0.014, 0.018, 1.45, 5), 0.18, 1.2, 0.02, 0.1, 0, 0)]), mat: M({ color: 0x4a3626 }) },
+    faceD(1.52),
   ];
 }
 
 // Worker seated at a loom or with a spindle.
 export function seatedKind() {
   return [
-    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.1, 0), head(1.18), at(cyl(0.045, 0.045, 0.42), -0.09, 0.22, 0.38), at(cyl(0.045, 0.045, 0.42), 0.09, 0.22, 0.38),
+    { geo: merge([at(cyl(0.045, 0.05, 0.08), 0, 1.1, 0), ...headF(1.18), at(cyl(0.045, 0.045, 0.42), -0.09, 0.22, 0.38), at(cyl(0.045, 0.045, 0.42), 0.09, 0.22, 0.38),
       at(cyl(0.04, 0.043, 0.4), -0.2, 0.78, 0.18, -1.0, 0, 0.1), at(cyl(0.04, 0.043, 0.4), 0.2, 0.78, 0.18, -1.0, 0, -0.1)]), mat: skinMat(0xffffff), skin: true },
     { geo: merge([at(cyl(0.16, 0.2, 0.55), 0, 0.8, 0), at(cyl(0.075, 0.075, 0.42), -0.09, 0.46, 0.18, Math.PI / 2), at(cyl(0.075, 0.075, 0.42), 0.09, 0.46, 0.18, Math.PI / 2)]), mat: M({ map: cloth() }), tint: true },
     { geo: merge([at(cap(0.1), 0, 1.21, -0.01), at(cyl(0.06, 0.04, 0.3), 0, 1.03, -0.08)]), mat: M({ color: 0x14100d }) },
+    faceD(1.18),
   ];
 }
 
@@ -771,8 +786,9 @@ export function torches(site, parent, crowd, idxs, ground) {
       for (const it of items) {
         it.t += dt;
         const i = it.i;
-        const x = crowd.x[i] + Math.sin(crowd.heading[i] + 0.6) * 0.3;
-        const z = crowd.z[i] + Math.cos(crowd.heading[i] + 0.6) * 0.3;
+        // Ahead and to the right (Crowd draws figures mirrored: the right hand is at local -x).
+        const x = crowd.x[i] + Math.sin(crowd.heading[i] - 0.6) * 0.3;
+        const z = crowd.z[i] + Math.cos(crowd.heading[i] - 0.6) * 0.3;
         it.s.visible = !!crowd.visible[i];
         it.s.position.set(x, ground(x, z) + 2.05, z);
         it.s.rotation.y = b;

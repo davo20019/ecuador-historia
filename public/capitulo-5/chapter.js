@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=3";
+import { runStory, off } from "/story.js?v=4";
 import { quito5Layer, ORIGIN as QUITO, xz } from "@scenes/ch5-quito";
 import { guayaquilLayer, ORIGIN as GYE } from "@scenes/ch5-guayaquil";
 import { pichinchaLayer, ORIGIN as PICH } from "@scenes/ch5-pichincha";
@@ -72,7 +72,9 @@ const STEPS = {
   "p-dawn": { cam: { center: off(PICH, -315, 60), zoom: 19.2, pitch: 68, bearing: -60 }, year: "1822", site: "pich", scene: "dawn" },
   "p-contact": { cam: { center: off(PICH, 25, -20), zoom: 18.4, pitch: 60, bearing: -100 }, year: "1822", site: "pich", scene: "contact" },
   // Close on the Yaguachi firing line from its north end, Calderón in front of his company.
-  "p-crisis": { cam: { center: off(PICH, -56, 78), zoom: 21, pitch: 72, bearing: -148 }, year: "1822", site: "pich", scene: "crisis" },
+  // Close view of Calderón (at -41, 50, facing east). The centre sits ~13 m beyond him, up the slope:
+  // the map centre is on the bare terrain, his head ~5 m above it (measured so he lands mid-screen).
+  "p-crisis": { cam: { center: off(PICH, -54.5, 52.7), zoom: 22.3, pitch: 60, bearing: -100 }, year: "1822", site: "pich", scene: "crisis" },
   // Behind the Aragón, looking up the slope at the Albion's line.
   "p-albion": { cam: { center: off(PICH, -242, -216), zoom: 20.6, pitch: 70, bearing: -100 }, year: "1822", site: "pich", scene: "albion" },
   "p-rout": { cam: { center: off(PICH, 150, 20), zoom: 18.2, pitch: 66, bearing: -80 }, year: "1822", site: "pich", scene: "rout" },

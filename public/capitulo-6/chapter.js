@@ -1,5 +1,5 @@
-import { runStory, off } from "/story.js?v=3";
-import { quitoLayer, ORIGIN as QUITO, PLAZA, UNIVERSITY_DOOR } from "@scenes/ch6-quito";
+import { runStory, off } from "/story.js?v=4";
+import { quitoLayer, ORIGIN as QUITO, PLAZA, UNIVERSITY_DOOR, BOLIVAR_AT, BOLIVAR_BEARING } from "@scenes/ch6-quito";
 import { guayaquilLayer, ORIGIN as GYE, HOUSE as GYE_HOUSE } from "@scenes/ch6-guayaquil";
 import { tarquiLayer, ORIGIN as TARQUI, CLASH } from "@scenes/ch6-tarqui";
 import { riobambaLayer, ORIGIN as RIOBAMBA, CONVENT } from "@scenes/ch6-riobamba";
@@ -51,10 +51,20 @@ const PLACES = [
 
 const L = (o, dx, dz) => off(o, dx, dz);
 
+// Close views: the map centre sits on the bare terrain, but the figures stand on the scene's ground
+// (lifted above it) and their heads are higher still. Move the centre ahead along the view by
+// h·tan(pitch) so a head h metres above the terrain lands in the middle of the view.
+const lead = ([x, z], { bearing, pitch }, h) => {
+  const k = h * Math.tan((pitch * Math.PI) / 180);
+  const b = (bearing * Math.PI) / 180;
+  return [x + Math.sin(b) * k, z - Math.cos(b) * k];
+};
+
 const STEPS = {
   intro: { cam: { center: [-78.7, -1.6], zoom: 6.1, pitch: 45, bearing: 0 }, year: "1822", places: ["quito", "guayaquil", "cuenca"], routes: [] },
 
   "q-entry": { cam: { center: L(QUITO, 130, -70), zoom: 18.0, pitch: 66, bearing: -140 }, year: "1822", places: [], routes: [], site: "quito", scene: "entry", sky: "day" },
+  "q-bolivar": { cam: { center: L(QUITO, ...lead(BOLIVAR_AT, { bearing: BOLIVAR_BEARING, pitch: 78 }, 1.9)), zoom: 22.6, pitch: 78, bearing: BOLIVAR_BEARING }, year: "1822", places: [], routes: [], site: "quito", scene: "bolivar", sky: "day" },
   "q-ball": { cam: { center: L(QUITO, PLAZA[0], PLAZA[1]), zoom: 18.2, pitch: 66, bearing: -160 }, year: "1822", places: [], routes: [], site: "quito", scene: "ball", sky: "night" },
 
   "gye-bolivar": { cam: { center: L(GYE, 100, 76), zoom: 16.8, pitch: 64, bearing: -75 }, year: "1822", places: [], routes: [], site: "guayaquil", scene: "bolivar", sky: "day" },

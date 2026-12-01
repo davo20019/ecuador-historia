@@ -24,6 +24,8 @@ export const ORIGIN = [-78.51208, -0.22008];
 const A1 = [0.848, 0.53];
 const A2 = [0.53, -0.848];
 export const W = (u, v) => [A1[0] * u + A2[0] * v, A1[1] * u + A2[1] * v];
+// Where a few people stand talking in the "calle" close view (u, v).
+export const CALLE_TALK = [-80, 201.2];
 const YU = Math.atan2(A1[0], A1[1]); // facing +u
 const YV = Math.atan2(A2[0], A2[1]); // facing +v
 const BU = 92; // block pitch along u (m), measured on Plaza Grande
@@ -1159,6 +1161,19 @@ export function ch4QuitoLayer() {
             if (r() < 0.6) c.moveTo(i, ...W(u + (r() < 0.5 ? -1 : 1) * (30 + r() * 60), v), 0.8 + r() * 0.5, r() * 3);
             else api.wanderers.push([c, i, u, v, 3]);
           }
+        // A few people stopped to talk at the side of the street, for the close view (who and how
+        // they stand: estimate; the dress follows Juan y Ulloa).
+        const talk = [[K.indio, 313], [K.mestizo, 273], [K.india, 253], [K.caballero, 93], [K.mestizo, 276], [K.dama, 103]];
+        talk.forEach(([c, i], k) => {
+          const a = (k / talk.length) * Math.PI * 2 + 0.4;
+          const rad = k === 5 ? 1.6 : 0.85;
+          const [x, z] = W(CALLE_TALK[0] + Math.cos(a) * rad, CALLE_TALK[1] + Math.sin(a) * rad * 0.8);
+          const [cx, cz] = W(...CALLE_TALK);
+          c.visible[i] = 1;
+          c.place(i, x, z, Math.atan2(cx - x, cz - z) + (r() - 0.5) * 0.5);
+          c.moving[i] = 0;
+          api.wanderers = api.wanderers.filter((w) => w[0] !== c || w[1] !== i);
+        });
       }
       if (phase === "legarda" && sfg) {
         // A few people inside the church.

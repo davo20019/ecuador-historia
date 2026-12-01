@@ -55,6 +55,11 @@ export const UNIVERSITY_DOOR = xz(A0 - ST / 2 - 1, B0 - ST / 2 - 6);
 // Bolívar came from Pasto, to the north. Which street he took is not recorded: the model uses the
 // street along the east side of the plaza (today Venezuela).
 const ENTRY = [xz(A0 + PA, B0 + PB * 5), xz(A0 + PA, B0 + PB), xz(A0 + PA - 20, B0 + PB / 2)];
+// Close view of Bolívar at the head of the column ("bolivar" phase): where he stops, 15 m before the
+// plaza corner, and the camera bearing that looks back up the street at him.
+const ENTRY_U = [-BX[0], -BX[1]];
+export const BOLIVAR_AT = [ENTRY[1][0] - ENTRY_U[0] * 15, ENTRY[1][1] - ENTRY_U[1] * 15];
+export const BOLIVAR_BEARING = (Math.atan2(-ENTRY_U[0], ENTRY_U[1]) * 180) / Math.PI;
 
 const groundTex = () =>
   canvasTexture(2048, 2048, (g, w, h) => {
@@ -244,9 +249,19 @@ export function quitoLayer() {
       const blue = (i, r) => hsl(0.62, 0.45, 0.16 + r() * 0.06);
       const white = (i, r) => hsl(0.1, 0.1, 0.78 + r() * 0.12);
       const staff = mk(riderParts({ hat: "bicorne", sabre: true }), 24, { seed: 4, tint: horseColor, tint2: blue, gait: 9 });
+      // Bolívar ahead of his staff. O'Leary (Detached Recollections, via Boulton 1982): dark, rough
+      // skin; thick eyebrows, dark eyes; black curly hair, greying from 1822; sideburns and moustache
+      // lighter than the hair. Horse, coat and hat that day: estimate.
+      const bolivar = mk(riderParts({ hat: "bicorne", sabre: true, beards: ["mutton"], hair: () => hsl(0.07, 0.18, 0.11) }), 1, {
+        seed: 12,
+        tint: () => hsl(0.07, 0.5, 0.16),
+        tint2: () => hsl(0.62, 0.5, 0.15),
+        skin: () => hsl(0.065, 0.4, 0.33),
+        gait: 9,
+      });
       const lancers = mk(riderParts({ hat: "shako", lance: true }), 90, { seed: 5, tint: horseColor, tint2: (i, r) => hsl(0.0, 0.5, 0.25 + r() * 0.05), gait: 9 });
       const infantry = mk(soldierParts(), 420, { seed: 6, tint: blue, tint2: white });
-      api.crowds = { gentry, ponchos, women, staff, lancers, infantry };
+      api.crowds = { gentry, ponchos, women, staff, lancers, infantry, bolivar };
 
       const flags = new Flags(site, site.root);
       const col = flagTex("colombia");
@@ -300,7 +315,7 @@ export function quitoLayer() {
     }
     api.phase = phase;
     const rand = rng(7);
-    const { gentry, ponchos, women, staff, lancers, infantry } = api.crowds;
+    const { gentry, ponchos, women, staff, lancers, infantry, bolivar } = api.crowds;
     const all = Object.values(api.crowds);
     for (const c of all) {
       c.visible.fill(0);
@@ -308,13 +323,14 @@ export function quitoLayer() {
       for (let i = 0; i < c.count; i++) c.moving[i] = 0;
     }
     api.glow.visible = phase === "ball";
-    api.flags.group.visible = phase === "entry";
+    api.flags.group.visible = phase === "entry" || phase === "bolivar";
     api.sun.intensity = phase === "ball" ? 0.45 : 2.4;
     api.sun.color.set(phase === "ball" ? 0x8090c0 : 0xfff1dc);
     api.hemi.intensity = phase === "ball" ? 0.6 : 1.1;
 
     const plazaEdge = [xz(A0 + ST, B0 + ST), xz(A0 + PA - ST, B0 + ST), xz(A0 + PA - ST, B0 + PB - ST), xz(A0 + ST, B0 + PB - ST), xz(A0 + ST, B0 + ST)];
-    if (phase === "entry") {
+    if (phase === "entry" || phase === "bolivar") {
+      const close = phase === "bolivar";
       // Crowds along the street and around the plaza.
       const street = [ENTRY[0], ENTRY[1]];
       line(ponchos, rand, 0, 500, street);
@@ -328,7 +344,8 @@ export function quitoLayer() {
       const dir = [s1[0] - s0[0], s1[1] - s0[1]];
       const L = Math.hypot(...dir);
       const u = [dir[0] / L, dir[1] / L];
-      const head = 150; // meters before the plaza corner at the start of the phase
+      // Close view: the head of the column walks the last few meters to where Bolívar stops.
+      const head = close ? 24 : 150; // meters before the plaza corner at the start of the phase
       let back = head;
       const form = (c, per, gap, speed) => {
         for (let i = 0; i < c.count; i++) {
@@ -339,10 +356,14 @@ export function quitoLayer() {
           const z = s1[1] - u[1] * d + u[0] * colx * 1.1;
           c.visible[i] = 1;
           c.place(i, x, z, Math.atan2(u[0], u[1]));
-          c.route(i, [[x + u[0] * (d - 4), z + u[1] * (d - 4)], [s2[0] + (rand() - 0.5) * 40, s2[1] + (rand() - 0.5) * 40]], speed, 0);
+          if (close) c.route(i, [[x + u[0] * 5, z + u[1] * 5]], 0.4, 0);
+          else c.route(i, [[x + u[0] * (d - 4), z + u[1] * (d - 4)], [s2[0] + (rand() - 0.5) * 40, s2[1] + (rand() - 0.5) * 40]], speed, 0);
         }
         back += Math.ceil(c.count / per) * gap + 8;
       };
+      back -= 4;
+      form(bolivar, 1, 0, 1.4);
+      back = head;
       form(staff, 3, 3.2, 1.4);
       form(lancers, 3, 3.2, 1.4);
       form(infantry, 4, 1.4, 1.4);

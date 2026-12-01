@@ -777,6 +777,8 @@ export function pichinchaLayer() {
       mk("patOfficers", horseParts({ rider: "officer" }), 6, (i, r) => new THREE.Color().setHSL(0.07, 0.35, [0.1, 0.22, 0.32][i % 3]), col(0.62, 0.5, 0.17), 18);
       mk("royOfficers", horseParts({ rider: "officer" }), 4, (i, r) => new THREE.Color().setHSL(0.07, 0.35, [0.1, 0.22][i % 2]), ROY, 19);
       mk("footOfficers", officerParts(), 24, COL, WHITE, 20);
+      // Calderón was 17: his own figure, clean-shaven (the shared officer figure draws random facial hair).
+      mk("calderon", officerParts({ styles: [""] }), 1, COL, WHITE, 22);
       // Quiteño porters from Chillogallo carrying ammunition and baggage (Naranjo 2022).
       mk("porters", townsfolkParts({ load: true }), 160, (i, r) => new THREE.Color().setHSL([0.02, 0.08, 0.6, 0.12][i % 4], 0.25 + r() * 0.2, 0.2 + r() * 0.2), (i, r) => new THREE.Color().setHSL(0.08, 0.15, 0.1 + r() * 0.1), 21);
       api.C = C;
@@ -1070,7 +1072,7 @@ export function pichinchaLayer() {
         fire(C.constitucion, 14, 0.34);
         // Lt. Abdón Calderón, 3rd company of Yaguachi: four wounds, stayed in the fight (Sucre).
         // His place in the line is an estimate: at the north end, in front of his company.
-        line(C.footOfficers, 0, 1, -41, 50, EAST, 1);
+        line(C.calderon, 0, 1, -41, 50, EAST, 1);
         line(C.footOfficers, 1, 3, -48, -5, EAST, 1);
         const [g1, g2] = api.guns;
         for (const [gun, z] of [[g1, 30], [g2, 44]]) {
@@ -1100,8 +1102,8 @@ export function pichinchaLayer() {
         if (phase === "albion") loading(C.yaguachi, 0, 260, 0.25);
         line(C.payaRes, 0, 300, 30, 0, EAST, 3);
         fall(C.payaRes, 0, 300, 0.08);
-        line(C.footOfficers, 0, 1, -31, 50, EAST, 1);
-        C.footOfficers.fallen[0] = 1; // Calderón, wounded a fourth time, fell at the end of the fight (López)
+        line(C.calderon, 0, 1, -31, 50, EAST, 1);
+        C.calderon.fallen[0] = 1; // Calderón, wounded a fourth time, fell at the end of the fight (López)
         if (!rout) {
           line(C.aragon, 0, 594, -205, -230, WEST * 1.08, 5, 0.65);
           advance(C.aragon, 0, 594, -10, 2, 0.5, 0);

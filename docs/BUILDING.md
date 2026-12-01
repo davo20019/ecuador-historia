@@ -59,6 +59,13 @@ your own scene file and pass a parts array to `new Crowd(parent, parts, count, o
 made with the exported `at, cyl, sph, cap, merge` helpers. Add page-specific CSS in a `<style>` in
 your page. Prefix your scene file names with something unique to your chapter.
 
+Figure conventions (figures.js v24): Crowd draws figures mirrored in x, so a part at local +x is the
+figure's right hand (sword arm, lance) and anything a scene places beside that hand goes at local -x
+rotated by the heading. Faces: use `faceGeo(y, z, { r, jaw, nose })` (`.skin` into the skin part,
+`.dark` as its own dark part); its shading shell only shows on Crowd figures (or with
+`shadeFaces(mat)` on a plain mesh). A second weapon per figure: tag its pieces with
+`altWeapon(geos)` (and the main weapon with `altWeapon(geos, false)`), set `crowd.alt[i] = 1`.
+
 ## Scenes
 
 A scene module exports `ORIGIN` ([lng, lat]) and a function returning

@@ -48,6 +48,8 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
     pitch: start.pitch,
     bearing: start.bearing ?? 0,
     maxPitch: 80,
+    // Portrait close-ups go up to 22.8 (MapLibre caps at 22; from 23 its terrain lookup throws).
+    maxZoom: 22.8,
     interactive: false,
     attributionControl: { compact: true },
     style: {

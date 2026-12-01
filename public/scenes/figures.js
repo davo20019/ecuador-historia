@@ -31,6 +31,9 @@ export const cap = (r) => new THREE.SphereGeometry(r, 7, 3, 0, Math.PI * 2, 0, M
 export const merge = (list) => {
   if (list.some((g) => g.attributes.fvar))
     for (const g of list) if (!g.attributes.fvar) g.setAttribute("fvar", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+  // Face shading (see faceGeo): pieces without it get none.
+  if (list.some((g) => g.attributes.fshade))
+    for (const g of list) if (!g.attributes.fshade) g.setAttribute("fshade", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
   return mergeGeometries(list);
 };
 // Per-figure variants: each figure of a Crowd shows one of n alternatives (k = 0..n-1) of group g
@@ -38,6 +41,12 @@ export const merge = (list) => {
 export function variant(geos, g, k, n) {
   const code = 1 + k + 8 * n + 64 * g;
   for (const geo of geos) geo.setAttribute("fvar", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(code), 1));
+  return geos;
+}
+// Alternate weapon: pieces shown only on figures with crowd.alt[i] set (alt = true), or only on the
+// others (alt = false); e.g. a horseman with a lance, some of them with a sword in hand instead.
+export function altWeapon(geos, alt = true) {
+  for (const geo of geos) geo.setAttribute("fvar", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(alt ? 300 : 301), 1));
   return geos;
 }
 // A tapered tube from point a (radius r0) to point b (radius r1). open: no end caps (hidden joints).
@@ -116,22 +125,90 @@ function headGeo(y, z = 0) {
   ];
 }
 
-// Face details for a skull centred at (0, y, z) with radii r = [x, y, z] (a few dozen triangles,
-// readable from about 60 px): skin: brow ridge, ears (and a nose when the head has none);
-// dark: eyes in the shade of the brow, mouth. jaw: the head has the jaw sphere of headGeo.
+// Face details for a skull centred at (0, y, z) with radii r = [x, y, z], built to read at small
+// sizes (a head of 8-30 px): a thin shell over the front of the face carries soft shading (eye
+// sockets, under the nose and lower lip, warmer lips and cheeks; attribute fshade, used by Crowd),
+// plus a low brow ridge, ears (and a nose when the head has none) in skin; dark: eyes in the shade
+// of the brow, eyebrows and the line of the mouth. jaw: the head has the jaw sphere of headGeo.
 export function faceGeo(y, z = 0, { r = [0.088, 0.106, 0.098], jaw = true, nose = false } = {}) {
   const [rx, ry, rz] = r;
   const surf = (x, dy) => z + rz * Math.sqrt(Math.max(0.04, 1 - (x / rx) ** 2 - (dy / ry) ** 2));
+  // The front of the face: the skull, or the jaw sphere where it stands out.
+  const front = (x, dy) => {
+    let f = surf(x, dy);
+    if (jaw) {
+      const u = 1 - (x / 0.0607) ** 2 - ((dy + 0.058) / 0.0528) ** 2;
+      if (u > 0) f = Math.max(f, z + 0.035 + 0.066 * Math.sqrt(u));
+    }
+    return f;
+  };
+  const ridgeZ = surf(0, 0.028) - 0.004;
+  const ridgeF = (x) => ridgeZ + 0.012 * Math.sqrt(Math.max(0, 1 - (x / 0.066) ** 2));
   const skin = [
-    at(sph(1, 5, 2), 0, y + 0.028, surf(0, 0.028) - 0.006, 0, 0, 0, 0.066, 0.016, 0.02),
+    faceShell(y, front, rx, ry, jaw),
+    at(sph(1, 5, 2), 0, y + 0.028, ridgeZ, 0, 0, 0, 0.066, 0.015, 0.012),
     ...[-1, 1].map((s) => at(sph(1, 4, 2), s * (rx - 0.004), y - 0.01, z - 0.006, 0, s * 0.35, 0, 0.012, 0.03, 0.022)),
   ];
-  if (nose) skin.push(at(new THREE.ConeGeometry(0.02, 0.05, 4), 0, y - 0.014, surf(0, -0.014) + 0.012, Math.PI / 2, Math.PI / 4, 0));
+  if (nose) skin.push(at(new THREE.ConeGeometry(0.02, 0.05, 4), 0, y - 0.014, front(0, -0.014) + 0.012, Math.PI / 2, Math.PI / 4, 0));
   const dark = [
-    ...[-1, 1].map((s) => at(sph(1, 3, 2), s * 0.032, y + 0.006, surf(0.032, 0.006) - 0.003, 0, 0, 0, 0.019, 0.01, 0.006)),
-    at(new THREE.PlaneGeometry(0.04, 0.009), 0, y - 0.052, jaw ? z + 0.1005 : surf(0, -0.052) + 0.002),
+    // Eyes, set under the brow.
+    ...[-1, 1].map((s) => at(sph(1, 5, 2), s * 0.032, y + 0.005, front(0.032, 0.005) + 0.0012, 0, s * 0.3, 0, 0.016, 0.0085, 0.005)),
+    // Eyebrows on the ridge, the outer ends a little lower.
+    ...[-1, 1].map((s) => at(sph(1, 5, 2), s * 0.033, y + 0.03, ridgeF(0.033) - 0.002, 0, s * 0.35, -s * 0.14, 0.023, 0.0058, 0.006)),
+    // Mouth.
+    at(sph(1, 5, 2), 0, y - 0.051, front(0, -0.051) + 0.0012, 0, 0, 0, 0.02, 0.0042, 0.004),
   ];
   return { skin, dark };
+}
+
+// The shell: a small height field over the face (fronts toward +z), 1.5 mm proud of the face and
+// tucked in at the edges; fshade = 1 - the colour it multiplies the skin by.
+const FACE_U = [-0.92, -0.62, -0.38, -0.17, 0, 0.17, 0.38, 0.62, 0.92];
+const FACE_V = [0.5, 0.27, 0.1, -0.06, -0.23, -0.37, -0.49, -0.6, -0.8];
+function faceShell(y, front, rx, ry, jaw) {
+  const nu = FACE_U.length;
+  const nv = FACE_V.length;
+  const pos = new Float32Array(nu * nv * 3);
+  const shade = new Float32Array(nu * nv * 3);
+  const g = (u, v, a, b, su, sv) => Math.exp(-(((u - a) / su) ** 2 + ((v - b) / sv) ** 2));
+  const sm = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+  for (let j = 0; j < nv; j++)
+    for (let i = 0; i < nu; i++) {
+      const u = FACE_U[i];
+      const v = FACE_V[j];
+      const x = u * rx;
+      const dy = v * ry * (jaw ? 1 : 0.95);
+      const edge = Math.max(sm(0.6, 0.92, Math.abs(u)), sm(-0.62, -0.8, v), sm(0.3, 0.5, v));
+      const k = (j * nu + i) * 3;
+      pos.set([x, y + dy, front(x, dy) + 0.0015 - 0.0055 * edge], k);
+      // Shadow in the eye sockets and under the brow, beside and under the nose, under the lower lip.
+      let d = 0;
+      for (const s of [-1, 1]) d += 0.5 * g(u, v, s * 0.36, 0.1, 0.24, 0.15) + 0.1 * g(u, v, s * 0.2, -0.2, 0.09, 0.15);
+      d += 0.24 * g(u, v, 0, -0.37, 0.14, 0.07) + 0.2 * g(u, v, 0, -0.6, 0.2, 0.07) + 0.12 * sm(-0.6, -0.85, v) * (1 - Math.abs(u));
+      // Lips a little redder; warmth on the cheeks.
+      const L = g(u, v, 0, -0.49, 0.22, 0.06);
+      const C = g(Math.abs(u), v, 0.55, -0.22, 0.22, 0.18);
+      const m = 1 - Math.min(0.65, d);
+      const rgb = [m * (1 - 0.06 * L), m * (1 - 0.3 * L - 0.06 * C), m * (1 - 0.3 * L - 0.1 * C)];
+      const fade = 1 - edge;
+      shade.set(rgb.map((c) => (1 - c) * fade), k);
+    }
+  const index = [];
+  for (let j = 0; j + 1 < nv; j++)
+    for (let i = 0; i + 1 < nu; i++) {
+      const a = j * nu + i;
+      const b = a + 1;
+      const c = a + nu;
+      const e = c + 1;
+      index.push(a, c, b, b, c, e);
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(nu * nv * 2), 2));
+  geo.setAttribute("fshade", new THREE.BufferAttribute(shade, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 // Facial hair styles for a head like faceGeo's: "full" beard, "spade" (pointed), "short" beard,
@@ -139,10 +216,10 @@ export function faceGeo(y, z = 0, { r = [0.088, 0.106, 0.098], jaw = true, nose 
 export function beardGeo(y, z = 0, style = "full", { r = [0.088, 0.106, 0.098], jaw = true } = {}) {
   const [rx, ry, rz] = r;
   const surf = (x, dy) => z + rz * Math.sqrt(Math.max(0.04, 1 - (x / rx) ** 2 - (dy / ry) ** 2));
-  const mz = jaw ? z + 0.098 : surf(0, -0.034) + 0.004;
+  const mz = jaw ? z + 0.1 : surf(0, -0.034) + 0.006;
   const tash = () => [-1, 1].map((s) => bar([s * 0.004, y - 0.033, mz], [s * 0.04, y - 0.047, mz - 0.016], 0.009, 0.005, 3, true));
   const burns = () => [-1, 1].map((s) => at(sph(1, 4, 2), s * (rx - 0.012), y - 0.034, z + 0.024, 0, 0, 0, 0.014, 0.042, 0.026));
-  const chin = jaw ? [0, y - 0.072, z + 0.04] : [0, y - 0.07, z + 0.015];
+  const chin = jaw ? [0, y - 0.072, z + 0.045] : [0, y - 0.07, z + 0.018];
   switch (style) {
     case "full":
       return [at(sph(0.07, 6, 4), chin[0], chin[1], chin[2] + 0.004, 0, 0, 0, 1, 0.95, 0.85), ...tash()];
@@ -314,7 +391,9 @@ function spaniardFootKind() {
     },
     {
       geo: merge([bar([0, 1.45, 0], [0, 1.54, 0.005], 0.05, 0.046, 6, true), ...headGeo(1.585, 0.005), ...hands]),
-      mat: new THREE.MeshStandardMaterial({ color: 0xc89a7a, roughness: 0.7 }),
+      mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }),
+      skin: true,
+      color: iberianSkin,
     },
     {
       // Steel cabasset (a high crown with a narrow brim) and a sword hanging at the left hip.
@@ -342,7 +421,8 @@ function spaniardFootKind() {
 // Part order kept: 0 coat (tint), 1 mane/tail/hooves, 2 rider's clothes (tint2), 3 skin, 4 steel, 5 tack;
 // then 6 boots, 7 hair and beard, 8 eyes and mouth. Parts flagged rider get the rider's bones.
 // The lance is carried upright, its butt by the right stirrup; crowd.action 5 (couch) or 3 (thrust)
-// lowers it to the charge.
+// lowers it to the charge. Riders with crowd.alt set carry a sword in that hand instead of the lance
+// (crowd.action 1 cuts with it); part 9.
 function horseKind() {
   const legs = [];
   const hooves = [];
@@ -398,7 +478,9 @@ function horseKind() {
     },
     {
       geo: merge([bar([0, 2.0, -0.01], [0, 2.09, 0.0], 0.05, 0.046, 6, true), ...headGeo(HY, 0.0), ...hands.map((h) => at(sph(0.045, 5, 4), ...h))]),
-      mat: new THREE.MeshStandardMaterial({ color: 0xc89a7a, roughness: 0.7 }),
+      mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }),
+      skin: true,
+      color: iberianSkin,
       rider: true,
     },
     {
@@ -406,8 +488,7 @@ function horseKind() {
       geo: merge([
         at(cap(0.112), 0, HY + 0.015, -0.005, 0, 0, 0, 1, 1.35, 1.12),
         at(cyl(0.165, 0.165, 0.012, 12), 0, HY + 0.015, -0.005, 0, 0, 0, 1, 1, 1.12),
-        bar(L(0), L(3.15), 0.02, 0.016, 6),
-        at(new THREE.ConeGeometry(0.026, 0.2, 4), ...L(3.25), Math.atan2(d.z, d.y), 0, 0),
+        ...altWeapon([bar(L(0), L(3.15), 0.02, 0.016, 6), at(new THREE.ConeGeometry(0.026, 0.2, 4), ...L(3.25), Math.atan2(d.z, d.y), 0, 0)], false),
       ]),
       mat: new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 0.85, roughness: 0.35 }),
       rider: true,
@@ -437,6 +518,31 @@ function horseKind() {
       rider: true,
     },
     { geo: merge(faceGeo(HY, 0).dark), mat: faceDarkMat(), rider: true },
+    {
+      // The sword (riders with crowd.alt): a straight double-edged blade of about 85 cm, cross guard
+      // and pommel, held up and a little forward. Steel like the helmet.
+      geo: merge(altWeapon(swordGeo(rh, [0.04, 0.92, 0.38]))),
+      mat: new THREE.MeshStandardMaterial({ color: 0xc4c8ce, metalness: 0.85, roughness: 0.3 }),
+      rider: true,
+      bone: "rArmR",
+    },
+  ];
+}
+
+// A sword in the hand at h, its blade along dir (|dir| = blade length): grip, cross guard, blade,
+// pommel. For riders' parts (rig to the right arm).
+export function swordGeo(h, dir) {
+  const H = new THREE.Vector3(...h);
+  const D = new THREE.Vector3(...dir);
+  const u = D.clone().normalize();
+  const p = (t) => H.clone().addScaledVector(u, t).toArray();
+  const side = new THREE.Vector3(1, 0, 0).cross(u).normalize();
+  const g0 = H.clone().addScaledVector(u, 0.07);
+  return [
+    bar(p(-0.1), p(0.06), 0.014, 0.013, 4),
+    bar(g0.clone().addScaledVector(side, -0.08).toArray(), g0.clone().addScaledVector(side, 0.08).toArray(), 0.009, 0.009, 4),
+    bar(p(0.07), p(0.07 + D.length()), 0.016, 0.004, 4),
+    at(sph(0.022, 5, 3), ...p(-0.11)),
   ];
 }
 
@@ -513,7 +619,8 @@ function pieces(geo) {
       thick = Math.max(thick, q.distanceTo(p));
     }
     const len = A.distanceTo(B);
-    return { v, min, max, cen, A, B, len, thick, long: len > 0.9 && thick < 0.09, size: max.clone().sub(min) };
+    const fv = geo.attributes.fvar;
+    return { v, min, max, cen, A, B, len, thick, long: len > 0.9 && thick < 0.09, size: max.clone().sub(min), alt: !!fv && fv.getX(v[0]) === 300 };
   });
 }
 
@@ -794,7 +901,7 @@ function rigRider(list, pos, out, lift) {
   let hand = null;
   let far = -1;
   for (const c of solid)
-    if (bone.get(c) === BONE.rArmR) {
+    if (bone.get(c) === BONE.rArmR && !c.alt) {
       const P = pos(c);
       for (const i of c.v) {
         const dd = tmp.fromBufferAttribute(P, i).distanceTo(sh[BONE.rArmR]);
@@ -807,6 +914,15 @@ function rigRider(list, pos, out, lift) {
   const props = [];
   for (const c of list) {
     if (!c.long) continue;
+    if (c.force != null && c.force >= BONE.rTorso) {
+      bone.set(c, c.force);
+      continue;
+    }
+    if (c.alt) {
+      // An alternate weapon (a sword instead of the lance) moves with the right arm.
+      bone.set(c, BONE.rArmR);
+      continue;
+    }
     const line = new THREE.Line3(c.A, c.B);
     const q = hand ? line.closestPointToPoint(hand, true, new THREE.Vector3()) : null;
     if (q && q.distanceTo(hand) < 0.2) {
@@ -823,7 +939,7 @@ function rigRider(list, pos, out, lift) {
     } else bone.set(c, BONE.rTorso);
   }
   // Lance points and butts go with the lance.
-  for (const c of solid) if (c.len < 0.35 && bone.get(c) === BONE.rTorso && c.cen.distanceTo(hc) > 0.3 && props.some((p) => c.cen.distanceTo(p.A) < 0.2 || c.cen.distanceTo(p.B) < 0.2)) bone.set(c, BONE.rProp);
+  for (const c of solid) if (c.len < 0.35 && !c.alt && bone.get(c) === BONE.rTorso && c.cen.distanceTo(hc) > 0.3 && props.some((p) => c.cen.distanceTo(p.A) < 0.2 || c.cen.distanceTo(p.B) < 0.2)) bone.set(c, BONE.rProp);
   const hip = (x) => new THREE.Vector3(Math.sign(x) * 0.1, seat.y + 0.04, seat.z + 0.03);
   // The right arm's rest angle from hanging straight down (forward positive).
   const restA = hand ? Math.atan2(hand.z - sh[BONE.rArmR].z, sh[BONE.rArmR].y - hand.y) : 1;
@@ -854,6 +970,8 @@ attribute vec3 rigF;
 attribute vec4 rigQ;
 attribute vec4 crowdA;
 attribute float crowdB;
+attribute vec3 fshade;
+varying vec3 vFshade;
 mat3 crX(float a) { float c = cos(a), s = sin(a); return mat3(1., 0., 0., 0., c, s, 0., -s, c); }
 mat3 crY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0., -s, 0., 1., 0., s, 0., c); }
 mat3 crZ(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0., -s, c, 0., 0., 0., 1.); }
@@ -871,7 +989,8 @@ float crH(float x) { return fract(sin(x * 127.1 + 3.7) * 43758.5453); }
 void crowdRider(int b, inout vec3 p, inout vec3 nrm, float seed, float t, float stride, float walk, float fc, float act) {
   vec3 seatP = vec3(0., rigQ.x, rigQ.y);
   vec3 shP = rigF;
-  float lance = rigB.w;
+  // A figure with its alternate weapon (crowd.alt) has no lance in hand.
+  float lance = rigB.w * (crowdA.z > 31.5 ? 0. : 1.);
   if (fc < 0.5) {
     float couch = clamp(fc / 0.4, 0., 1.);
     float c = fract(t * 0.5 + seed);
@@ -891,8 +1010,10 @@ void crowdRider(int b, inout vec3 p, inout vec3 nrm, float seed, float t, float 
       leanX += 0.2 * blow;
       leanZ = -0.14 * blow;
     } else if (lance > 0.5) {
-      // Lance lowered under the arm; thrust: arm and lance driven forward, body behind them.
+      // Lance lowered under the arm; thrust: arm and lance driven forward, body behind them. The arm
+      // comes out a little from the body so the lance runs along the right of the horse's neck.
       armA = 0.28 * couch;
+      armZ = 0.12 * couch;
       leanX += 0.07 * couch;
       if (thrust) { push = 0.45 * k * couch; leanX += 0.12 * k; }
     } else if (thrust) {
@@ -937,7 +1058,10 @@ void crowdRider(int b, inout vec3 p, inout vec3 nrm, float seed, float t, float 
 void crowdRig(inout vec3 p, inout vec3 nrm) {
   // Per-figure variants: hide the pieces of the alternatives this figure did not get.
   float vc = rigQ.w;
-  if (vc > 0.5) {
+  if (vc > 299.5) {
+    // Alternate weapon (300: only with crowd.alt set; 301: only without).
+    if ((vc < 300.5) != (crowdA.z > 31.5)) { p = vec3(0., -50., 0.); return; }
+  } else if (vc > 0.5) {
     float vg = floor(vc / 64. + 0.001);
     float vr = vc - vg * 64.;
     float vn = floor(vr / 8. + 0.001);
@@ -952,7 +1076,7 @@ void crowdRig(inout vec3 p, inout vec3 nrm) {
   float stride = crowdA.x;
   float walk = mod(crowdA.z, 4.) > 0.5 ? 0. : crowdA.y;
   float fc = mod(crowdA.z, 4.);            // 0 standing, 1 lying face down, 2 face up (or on a side); + 0.4 * lance couched
-  float act = floor(crowdA.z / 4. + 0.01);  // 1 strike, 2 fire, 3 thrust, 4 sling, 5 couch lance (riders)
+  float act = floor(mod(crowdA.z, 32.) / 4. + 0.01);  // 1 strike, 2 fire, 3 thrust, 4 sling, 5 couch lance (riders); + 32: alternate weapon
   if (b >= 14) { crowdRider(b, p, nrm, seed, t, crowdA.x, crowdA.y, fc, act); return; }
   float fallen = fc > 0.5 ? 1. : 0.;
   float gside = fc > 1.5 ? -1. : 1.;        // which way (local z) the ground is when lying
@@ -1034,6 +1158,22 @@ void crowdRig(inout vec3 p, inout vec3 nrm) {
 }
 `;
 
+// For a plain mesh (not a Crowd) whose geometry has faceGeo's shading shell: apply its shading.
+export function shadeFaces(mat) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = function (sh, r) {
+    prev?.call(this, sh, r);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec3 fshade;\nvarying vec3 vFshade;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFshade = fshade;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vFshade;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= 1. - vFshade;");
+  };
+  mat.customProgramCacheKey = () => "faceshade1";
+  return mat;
+}
+
 const patched = new WeakSet();
 function patchMaterial(mat) {
   if (!mat || patched.has(mat)) return mat;
@@ -1044,16 +1184,31 @@ function patchMaterial(mat) {
     prev?.call(this, sh, r);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\n" + RIG_GLSL)
-      .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvec3 crowdP = vec3( position );\ncrowdRig( crowdP, objectNormal );\n#define CROWD_P")
+      .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvFshade = fshade;\nvec3 crowdP = vec3( position );\ncrowdRig( crowdP, objectNormal );\n#define CROWD_P")
       .replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\n#ifdef CROWD_P\ntransformed = crowdP;\n#else\n{ vec3 crowdN = vec3( 0., 1., 0. ); crowdRig( transformed, crowdN ); }\n#endif",
+        "#include <begin_vertex>\n#ifdef CROWD_P\ntransformed = crowdP;\n#else\nvFshade = fshade;\n{ vec3 crowdN = vec3( 0., 1., 0. ); crowdRig( transformed, crowdN ); }\n#endif",
       );
+    // Face shading (faceGeo): darken the skin colour where the shell says so.
+    if (sh.fragmentShader.includes("#include <color_fragment>"))
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vFshade;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= 1. - vFshade;");
   };
-  mat.customProgramCacheKey = () => "crowdrig3|" + (prevKey && prev ? prevKey() : "");
+  mat.customProgramCacheKey = () => "crowdrig4|" + (prevKey && prev ? prevKey() : "");
   mat.needsUpdate = true;
   return mat;
 }
+
+// Skin tones for figures flagged skin (light brown to dark brown, a few lighter or darker); scenes can
+// pass opts.skin(i, rand) instead.
+export const skinTone = (r) => {
+  const k = r();
+  const l = 0.3 + r() * 0.11 + (k < 0.1 ? -0.05 : k > 0.92 ? 0.07 : 0);
+  return new THREE.Color().setHSL(0.058 + r() * 0.03, 0.34 + r() * 0.14, l);
+};
+// Iberian skin for the built-in Spaniards (lighter, weathered).
+const iberianSkin = (i, r) => new THREE.Color().setHSL(0.055 + r() * 0.025, 0.36 + r() * 0.12, 0.5 + r() * 0.12);
 
 // ---- Crowd ----------------------------------------------------------------
 
@@ -1073,7 +1228,7 @@ function firstVariants(src) {
   const P = geo.attributes.position;
   for (let i = 0; i < P.count; i++) {
     const c = fv.getX(i);
-    if (c > 0.5 && (c - 1) % 8 !== 0) P.setXYZ(i, 0, -50, 0);
+    if (c > 0.5 && c !== 301 && (c === 300 || (c - 1) % 8 !== 0)) P.setXYZ(i, 0, -50, 0);
   }
   return geo;
 }
@@ -1090,18 +1245,26 @@ export class Crowd {
    * couched for the charge; 0 = lance carried upright).
    * Horses with riders (parts flagged rider: true): the rider strikes from the saddle, and when the
    * horse falls he is thrown and lies on the ground beside it.
+   * crowd.alt[i] = 1 shows the figure's alternate weapon (pieces tagged with altWeapon) instead of
+   * its main one, e.g. a sword instead of the lance; with action 1 the rider cuts with it.
+   * opts.skin(i, rand): skin colours for parts flagged skin (default skinTone).
+   * Figures are drawn mirrored in x (opts.mirror = false to opt out): the local frame (x east, y up,
+   * z south) has +x on a figure's left, so without it the "right hand" (+x) would be the left one.
+   * Anything placed beside a figure's right hand goes at local -x rotated by the heading.
    */
   constructor(parent, kind, count, opts = {}) {
     this.count = count;
     const r = rng(opts.seed ?? 11);
+    this.mirror = opts.mirror !== false;
     const parts = Array.isArray(kind)
       ? kind
-      : kind === "inca" ? incaKind(opts.tunic ?? clothTexture(), opts.extras) : kind === "spaniard" ? spaniardFootKind(opts) : horseKind();
+      : kind === "inca" ? incaKind(opts.tunic ?? clothTexture(), opts.extras) : kind === "spaniard" ? spaniardFootKind(opts) : horseKind(opts);
     const f = () => new Float32Array(count);
     Object.assign(this, {
       x: f(), z: f(), y: f(), heading: f(), tx: f(), tz: f(), speed: f(), delay: f(), phase: f(), stride: f(), walk: f(),
       fallen: new Uint8Array(count), visible: new Uint8Array(count).fill(1), moving: new Uint8Array(count),
       action: new Uint8Array(count).fill(opts.action ?? 0),
+      alt: new Uint8Array(count),
       pose: f(),
       queue: new Array(count).fill(null),
     });
@@ -1138,7 +1301,7 @@ export class Crowd {
       if (p.tint || p.tint2 || p.skin || p.color) {
         for (let i = 0; i < count; i++) {
           const c = p.skin
-            ? new THREE.Color().setHSL(0.07 + r() * 0.02, 0.38 + r() * 0.1, 0.33 + r() * 0.08)
+            ? (p.color?.(i, r) ?? opts.skin?.(i, r) ?? skinTone(r))
             : p.color
               ? p.color(i, r)
               : p.tint2
@@ -1147,6 +1310,8 @@ export class Crowd {
           mesh.setColorAt(i, c);
         }
       }
+      // Mirrored (see update): the geometry's +x is the figure's right hand.
+      if (this.mirror) mesh.scale.x = -1;
       parent.add(mesh);
       return mesh;
     });
@@ -1252,7 +1417,7 @@ export class Crowd {
         lift = (up2 ? this.rig.back : this.rig.front) * 0.75;
       } else if (fallen && type === "quad") {
         tmpQ.setFromAxisAngle(up, this.heading[i] + Math.sin(ph * 13.7) * 0.6);
-        tmpQ.multiply(tmpQ2.setFromAxisAngle(fwd, (up2 ? 1 : -1) * Math.PI / 2));
+        tmpQ.multiply(tmpQ2.setFromAxisAngle(fwd, (up2 ? 1 : -1) * (this.mirror ? -1 : 1) * Math.PI / 2));
         lift = this.rig.half * 0.85;
       } else {
         tmpQ.setFromAxisAngle(up, this.heading[i]);
@@ -1267,6 +1432,16 @@ export class Crowd {
       const s = this.visible[i] ? 1 : 0;
       tmpS.set(s, s, s);
       tmpM.compose(tmpP, tmpQ, tmpS);
+      if (this.mirror) {
+        // The meshes are scaled by -1 in x (so three.js keeps the faces' winding right); instance
+        // matrix S M S, so the world sees M applied to the geometry mirrored in x.
+        const e = tmpM.elements;
+        e[1] = -e[1];
+        e[2] = -e[2];
+        e[4] = -e[4];
+        e[8] = -e[8];
+        e[12] = -e[12];
+      }
       for (const m of this.meshes) m.setMatrixAt(i, tmpM);
       const k = i * 4;
       A[k] = this.stride[i];
@@ -1276,7 +1451,7 @@ export class Crowd {
         const D = 1.9 + 0.8 * frac(ph * 5.31);
         const zq = Math.round(frac(ph * 4.13) * 18);
         const hd = this.heading[i] + Math.sin(ph * 13.7) * 0.6;
-        const lx = -(up2 ? 1 : -1) * D;
+        const lx = -(up2 ? 1 : -1) * (this.mirror ? -1 : 1) * D;
         const lz = zq * 0.1 - 0.9;
         const gr = this.ground ? this.ground(x + lx * Math.cos(hd) + lz * Math.sin(hd), z - lx * Math.sin(hd) + lz * Math.cos(hd)) : gy;
         A[k] = D + 4 * zq;
@@ -1289,7 +1464,7 @@ export class Crowd {
         this.pose[i] += ((a === 1 || a === 3 || a === 5 ? 1 : 0) - this.pose[i]) * Math.min(1, dt * 1.8);
         couch = 0.4 * this.pose[i];
       }
-      A[k + 2] = (fallen ? (up2 ? 2 : 1) : 0) + 4 * (fallen ? 0 : this.action[i]) + couch;
+      A[k + 2] = (fallen ? (up2 ? 2 : 1) : 0) + 4 * (fallen ? 0 : this.action[i]) + couch + (this.alt[i] ? 32 : 0);
       A[k + 3] = (this.t + ph * 9) % 1000;
     }
     for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;

@@ -272,7 +272,7 @@ function musket(butt, muzzle, bayonet = true) {
  * "rest" (musket grounded). hat: "shako" | "bicorne" | "round".
  * Coat (tint) and trousers (tint2) take per-instance colors from the Crowd options.
  */
-export function infantryParts({ pose = "shoulder", hat = "shako", pack = true, plume = 0xffffff } = {}) {
+export function infantryParts({ pose = "shoulder", hat = "shako", pack = true, plume = 0xffffff, styles } = {}) {
   const coat = [];
   const trousers = [];
   const skin = [];
@@ -336,13 +336,13 @@ export function infantryParts({ pose = "shoulder", hat = "shako", pack = true, p
     { geo: merge(metals), mat: steel() },
   ];
   if (hat === "shako") parts.push({ geo: merge([box(0.05, 0.08, 0.05, 0, 1.87, 0.06), box(0.05, 0.05, 0.01, 0, 1.76, 0.105)]), mat: new THREE.MeshStandardMaterial({ color: plume, roughness: 0.7 }) });
-  parts.push(hairPart(1.57, 0.01), facePart(1.57, 0.01));
+  parts.push(hairPart(1.57, 0.01, ...(styles ? [styles] : [])), facePart(1.57, 0.01));
   return parts;
 }
 
 // Officer on foot: coat, sash, bicorne, drawn sword.
-export function officerParts() {
-  const p = infantryParts({ pose: "rest", hat: "bicorne", pack: false });
+export function officerParts({ styles } = {}) {
+  const p = infantryParts({ pose: "rest", hat: "bicorne", pack: false, styles });
   // Replace the musket with a sword held forward.
   p[5] = { geo: merge([bar([0.25, 0.95, 0.08], [0.25, 0.97, 0.18], 0.02)]), mat: brass() };
   p[6] = { geo: merge([bar([0.25, 0.97, 0.15], [0.3, 1.6, 0.75], 0.012, 0.004, 4)]), mat: steel() };
@@ -615,8 +615,9 @@ export class Flag {
     if (this.crowd) {
       const c = this.crowd;
       const i = this.index;
-      const x = c.x[i] + Math.cos(c.heading[i]) * this.side;
-      const z = c.z[i] - Math.sin(c.heading[i]) * this.side;
+      // Local -x is the bearer's right (Crowd draws figures mirrored in x).
+      const x = c.x[i] - Math.cos(c.heading[i]) * this.side;
+      const z = c.z[i] + Math.sin(c.heading[i]) * this.side;
       this.group.position.set(x, ground(x, z) + c.y[i] + (c.fallen[i] ? -3 : 0.9), z);
       this.group.visible = !!c.visible[i] && !c.fallen[i];
     }

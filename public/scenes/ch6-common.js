@@ -4,7 +4,7 @@
 // Peruvian armies of the 1820s; see /capitulo-6/fuentes.
 import * as THREE from "three";
 import { canvasTexture, rng, billboard, faceCamera } from "@scenes/engine";
-import { at, cyl, sph, cap, merge, bar, lathe, clothTexture, faceGeo, beardVariants, variant, hairColor } from "@scenes/figures";
+import { at, cyl, sph, cap, merge, bar, lathe, clothTexture, faceGeo, beardVariants, variant, hairColor, altWeapon, swordGeo } from "@scenes/figures";
 
 // ---- Textures --------------------------------------------------------------
 
@@ -379,10 +379,12 @@ function riderGeo(hands, rightElbow) {
 // Horse and rider. tint: coat colour; tint2: the rider's uniform. hat: "shako" | "bicorne" | "tophat";
 // lance: a lance (lancers), carried upright with its butt in the bucket by the right stirrup; Crowd
 // action 5 lowers it to the charge, 3 thrusts with it. sabre: a sabre in its scabbard at the left
-// hip; drawn: a sabre in the right hand (action 1 cuts with it).
+// hip; drawn: a sabre in the right hand (action 1 cuts with it). altSabre (lancers): riders with
+// crowd.alt set hold a sabre in the lance hand instead of the lance. beards: facial-hair styles to
+// pick from; hair(i, rand): hair colour.
 // Part order: 0 horse (tint), 1 mane/tail/hooves, 2 rider's coat (tint2), 3 skin, 4 hat and boots,
 // 5 steel, 6 tack; 7 saddle cloth (tint2), 8 hair and facial hair, 9 eyes and mouth.
-export function riderParts({ hat = "shako", lance = false, sabre = true, drawn = false } = {}) {
+export function riderParts({ hat = "shako", lance = false, sabre = true, drawn = false, altSabre = false, beards = null, hair = hairColor } = {}) {
   const HY = 2.14; // rider's skull centre
   const lh = [-0.12, 1.66, 0.34];
   const d = new THREE.Vector3(0.01, 1, 0.14).normalize();
@@ -400,10 +402,10 @@ export function riderParts({ hat = "shako", lance = false, sabre = true, drawn =
         : [at(cyl(0.118, 0.104, 0.2, 7), 0, HY + 0.14, -0.005), at(new THREE.BoxGeometry(0.2, 0.015, 0.09), 0, HY + 0.05, 0.1, 0.25), at(sph(0.03, 5, 4), 0, HY + 0.27, 0.09, 0, 0, 0, 1, 1.8, 1)];
   const steel = [at(new THREE.BoxGeometry(0.01, 0.01, 0.01), 0, 1.1, 0)];
   // About 3.2 m with its point.
-  if (lance) steel.push(bar(L(0), L(3.0), 0.017, 0.014, 5), at(new THREE.ConeGeometry(0.024, 0.22, 4), ...L(3.1), Math.atan2(d.z, d.y), 0, 0));
+  if (lance) steel.push(...altWeapon([bar(L(0), L(3.0), 0.017, 0.014, 5), at(new THREE.ConeGeometry(0.024, 0.22, 4), ...L(3.1), Math.atan2(d.z, d.y), 0, 0)], false));
   if (drawn) steel.push(bar(rh, [0.32, 2.42, 0.78], 0.012, 0.004, 4));
   if (sabre) steel.push(bar([-0.2, 1.62, -0.04], [-0.3, 1.0, -0.38], 0.02, 0.016, 4));
-  const beards = hat === "shako" ? ["", "sideburns", "mutton", "moustache"] : ["", "", "sideburns", "mutton", "moustache"];
+  beards ??= hat === "shako" ? ["", "sideburns", "mutton", "moustache"] : ["", "", "sideburns", "mutton", "moustache"];
   return [
     { geo: merge(coat), mat: std({ map: horseCoatTex(), roughness: 0.6 }), tint: true },
     { geo: merge(dark), mat: std({ color: 0x15100c, roughness: 0.8 }) },
@@ -413,8 +415,10 @@ export function riderParts({ hat = "shako", lance = false, sabre = true, drawn =
     { geo: merge(steel), mat: metal(), rider: true },
     { geo: merge(tack), mat: std({ color: 0x3a2314, roughness: 0.65, side: THREE.DoubleSide }) },
     { geo: merge(shabraque()), mat: cloth(), tint2: true },
-    { geo: merge(riderHair(HY, beards)), mat: std({ color: 0xffffff, roughness: 0.9 }), color: hairColor, rider: true },
+    { geo: merge(riderHair(HY, beards)), mat: std({ color: 0xffffff, roughness: 0.9 }), color: hair, rider: true },
     { geo: merge(faceGeo(HY, 0).dark), mat: std({ color: 0x1c120d, roughness: 0.6 }), rider: true },
+    // Part 10: the sabre of riders with crowd.alt (lancers with altSabre), held up in the lance hand.
+    ...(lance && altSabre ? [{ geo: merge(altWeapon(swordGeo(rh, [0.05, 0.84, 0.36]))), mat: metal(), rider: true, bone: "rArmR" }] : []),
   ];
 }
 
@@ -765,8 +769,9 @@ export class Flags {
       let vis = this.group.visible;
       if (it.follow) {
         const [c, i, dx = 0.3] = it.follow;
-        x = c.x[i] + Math.cos(c.heading[i]) * dx;
-        z = c.z[i] - Math.sin(c.heading[i]) * dx;
+        // Beside the bearer's right hand: local -x (Crowd draws figures mirrored in x).
+        x = c.x[i] - Math.cos(c.heading[i]) * dx;
+        z = c.z[i] + Math.sin(c.heading[i]) * dx;
         vis = !!c.visible[i] && !c.fallen[i];
       }
       it.g.visible = vis;

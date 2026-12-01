@@ -5,7 +5,7 @@
 // maces, spears, small shields; Cañari long hair and hoop crown per Cieza); who carried what here is an estimate.
 import * as THREE from "three";
 import { SiteLayer, canvasTexture, rng, addSun } from "@scenes/engine";
-import { Crowd, at, cyl, sph, cap, merge, faceGeo, beardVariants, hairColor } from "@scenes/figures";
+import { Crowd, at, cyl, sph, cap, merge, faceGeo, beardVariants, hairColor, altWeapon, swordGeo } from "@scenes/figures";
 
 // The Tiocajas pass, approximate.
 export const ORIGIN = [-78.735, -1.97];
@@ -199,7 +199,7 @@ function spaniardParts() {
 }
 
 // Galloping horse (about 1.45 m at the withers) with an armed rider, lance couched.
-function horsemanParts() {
+export function horsemanParts() {
   const coat = [];
   const dark = [];
   const tack = [];
@@ -226,14 +226,16 @@ function horsemanParts() {
   hose.push(...limb([-0.12, 1.66, -0.02], [-0.3, 1.58, 0.25], [-0.3, 1.18, 0.18], 0.06), ...limb([0.12, 1.66, -0.02], [0.3, 1.58, 0.25], [0.3, 1.18, 0.18], 0.06));
   const boots = [box(0.11, 0.3, 0.13, -0.3, 1.18, 0.2), box(0.11, 0.3, 0.13, 0.3, 1.18, 0.2)];
   rider.push(at(cyl(0.16, 0.17, 0.52, 8), 0, 1.92, -0.05, 0.12, 0, 0, 1, 1, 0.8), at(cyl(0.08, 0.16, 0.08, 8), 0, 2.2, -0.02, 0.12, 0, 0, 1, 1, 0.8));
-  rider.push(...limb([0.2, 2.15, -0.02], [0.28, 1.92, -0.15], [0.26, 1.95, 0.12], 0.042), ...limb([-0.2, 2.15, -0.02], [-0.25, 1.95, 0.15], [-0.12, 1.85, 0.35], 0.042));
+  rider.push(...limb([0.2, 2.15, -0.02], [0.3, 1.92, -0.15], [0.33, 1.92, 0.16], 0.042), ...limb([-0.2, 2.15, -0.02], [-0.25, 1.95, 0.15], [-0.12, 1.85, 0.35], 0.042));
   const TF = { r: [0.095, 0.106, 0.095], jaw: false };
   skin.push(at(sph(0.095, 8, 6), 0, 2.36, 0.02, 0, 0, 0, 1, 1.12, 1), ...faceGeo(2.36, 0.02, { ...TF, nose: true }).skin);
   const beard = beardVariants(2.36, 0.02, ["full", "spade", "short", "short", "goatee", "moustache"], TF);
   metal.push(at(cap(0.13), 0, 2.41, 0.01, 0, 0, 0, 1, 1.15, 1.05), at(cyl(0.21, 0.21, 0.014, 14), 0, 2.41, 0.01));
-  // Lance couched under the right arm, pointing ahead.
-  wood.push(bar([0.27, 1.98, -1.0], [0.24, 2.08, 2.6], 0.024, 0.018, 6));
-  metal.push(at(new THREE.ConeGeometry(0.03, 0.25, 4), 0.24, 2.085, 2.72, Math.PI / 2));
+  // Lance couched under the right arm, pointing ahead along the right of the horse's neck; some
+  // riders (crowd.alt) hold a sword instead.
+  wood.push(...altWeapon([bar([0.37, 1.98, -1.0], [0.35, 2.08, 2.6], 0.024, 0.018, 6)], false));
+  const point = altWeapon([at(new THREE.ConeGeometry(0.03, 0.25, 4), 0.35, 2.085, 2.72, Math.PI / 2)], false);
+  const sword = altWeapon(swordGeo([0.33, 1.92, 0.16], [0.05, 0.9, 0.42]));
   return [
     { geo: merge(coat), mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), tint: true },
     { geo: merge(dark), mat: new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.75 }) },
@@ -242,10 +244,13 @@ function horsemanParts() {
     { geo: merge(hose), mat: new THREE.MeshStandardMaterial({ map: weave(32), color: 0x8a7a66, roughness: 0.9 }), rider: true },
     { geo: merge(skin), mat: skinMat(), skin: true, rider: true },
     { geo: merge(metal), mat: steel(), rider: true },
-    { geo: merge(wood), mat: woodMat(), rider: true },
+    { geo: merge(wood), mat: woodMat(), rider: true, bone: "rTorso" },
     { geo: merge(boots), mat: new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.75 }), rider: true },
     { geo: merge(beard), mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), color: hairColor, rider: true },
     { geo: merge(faceGeo(2.36, 0.02, TF).dark), mat: new THREE.MeshStandardMaterial({ color: 0x1c120d, roughness: 0.6 }), rider: true },
+    // Appended parts (scenes index the ones above): the lance point (rides with the lance) and the sword.
+    { geo: merge(point), mat: steel(), rider: true, bone: "rTorso" },
+    { geo: merge(sword), mat: steel(), rider: true, bone: "rArmR" },
   ];
 }
 
@@ -595,8 +600,13 @@ export function tiocajasLayer() {
     act(spears, 3);
     act(canari2, 3);
     act(slingers, 4);
-    // Horsemen: lance couched in the charge, thrusting at the Inca line.
+    // Horsemen: lance couched in the charge, thrusting at the Inca line; about one in four with the
+    // sword, cutting (estimate), each on his own beat.
     act(horses, 3);
+    for (let i = 0; i < horses.count; i++) {
+      horses.alt[i] = i % 4 === 1 ? 1 : 0;
+      if (B && horses.alt[i]) horses.action[i] = 1;
+    }
     // Shadows sharp around the camera's focus.
     const sh = api.sun.shadow.camera;
     const focus = phase === "battle" ? MELEE : [0, 0];

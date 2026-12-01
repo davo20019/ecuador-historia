@@ -1,5 +1,5 @@
-import { runStory, off } from "/story.js?v=3";
-import { ch4QuitoLayer, ORIGIN as QUITO, W } from "@scenes/ch4-quito";
+import { runStory, off } from "/story.js?v=4";
+import { ch4QuitoLayer, ORIGIN as QUITO, W, CALLE_TALK } from "@scenes/ch4-quito";
 import { ch4ObrajeLayer, ORIGIN as OBRAJE } from "@scenes/ch4-obraje";
 import { ch4YaruquiLayer, ORIGIN as OYAMBARO, TEAM } from "@scenes/ch4-yaruqui";
 import { ch4PichinchaLayer, ORIGIN as PICHINCHA } from "@scenes/ch4-pichincha";
@@ -58,6 +58,15 @@ const PLACES = [
   ["cotopaxi", "Cotopaxi"], ["chimborazo", "Chimborazo"], ["tarqui", "Tarqui", true],
 ];
 
+// Close views: the map centre sits on the bare terrain, but the figures stand on the scene's ground
+// (lifted above it) and their heads are higher still. Move the centre ahead along the view by
+// h·tan(pitch) so a head h metres above the terrain lands in the middle of the view.
+const lead = ([x, z], { bearing, pitch }, h) => {
+  const k = h * Math.tan((pitch * Math.PI) / 180);
+  const b = (bearing * Math.PI) / 180;
+  return [x + Math.sin(b) * k, z - Math.cos(b) * k];
+};
+
 const STEPS = {
   intro: { cam: { center: [-78.3, -1.4], zoom: 5.6, pitch: 40, bearing: 0 }, year: "", places: [], routes: [] },
   traza: { cam: { center: Q(-255, -226), zoom: 18.9, pitch: 62, bearing: -58 }, year: "1550", site: "quito", scene: "traza" },
@@ -68,7 +77,8 @@ const STEPS = {
   obraje: { cam: { center: off(OBRAJE, -6, -33), zoom: 20.1, pitch: 58, bearing: -6 }, year: "1665", site: "obraje", scene: "telares" },
   "obraje-recua": { cam: { center: off(OBRAJE, 18, 70), zoom: 18.7, pitch: 64, bearing: -15 }, year: "1700", site: "obraje", scene: "recua" },
   ciudad: { cam: { center: Q(-80, -60), zoom: 16.4, pitch: 68, bearing: -45 }, year: "1740", site: "quito", scene: "ciudad" },
-  calle: { cam: { center: Q(-80, 196), zoom: 19.5, pitch: 72, bearing: -42 }, year: "1740", site: "quito", scene: "calle" },
+  // The 1740 ground sits 9 m above the terrain (LIFT in ch4-quito): a lower zoom keeps the camera above it.
+  calle: { cam: { center: off(QUITO, ...lead(W(...CALLE_TALK), { bearing: -58, pitch: 60 }, 10.5)), zoom: 21.6, pitch: 60, bearing: -58 }, year: "1740", site: "quito", scene: "calle" },
   quebrada: { cam: { center: Q(-200, -560), zoom: 18.5, pitch: 62, bearing: 12 }, year: "1740", site: "quito", scene: "quebrada" },
   mision: { cam: { center: [-78.45, -0.45], zoom: 8.6, pitch: 60, bearing: -20 }, year: "1736", places: ["quito", "caraburo", "oyambaro", "pichincha", "pambamarca", "cotopaxi"], routes: ["base"] },
   base: { cam: { center: off(OYAMBARO, TEAM[0] + 4, TEAM[1] + 10), zoom: 20.1, pitch: 62, bearing: 150 }, year: "1736", site: "yaruqui", scene: "base", routes: ["base"] },

@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=3";
+import { runStory, off } from "/story.js?v=4";
 import { cajamarcaLayer, ORIGIN as CAJAMARCA } from "@scenes/cajamarca";
 import { quitoLayer, ORIGIN as QUITO } from "@scenes/quito";
 import { tiocajasLayer, ORIGIN as TIOCAJAS } from "@scenes/tiocajas";
@@ -71,7 +71,9 @@ const STEPS = {
   "caj-arrive": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.4, pitch: 62, bearing: -80 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "empty", sky: "day" },
   "caj-approach": { cam: { center: off(CAJAMARCA, 200, 30), zoom: 16.6, pitch: 70, bearing: -100 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "approach", sky: "day" },
   "caj-enter": { cam: { center: off(CAJAMARCA, 30, 20), zoom: 17, pitch: 68, bearing: -70 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "enter", sky: "dusk" },
-  "caj-valverde": { cam: { center: off(CAJAMARCA, 12, 10), zoom: 19.6, pitch: 74, bearing: -85 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "valverde", sky: "dusk" },
+  // Close view of Valverde and Atahualpa, side on. The centre sits ~9 m beyond them: the map centre is
+  // on the bare terrain, their heads 3–4 m above it (measured so they land mid-screen).
+  "caj-valverde": { cam: { center: off(CAJAMARCA, 3.3, 5.9), zoom: 22.2, pitch: 62, bearing: -55 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "valverde", sky: "dusk" },
   "caj-attack": { cam: { center: off(CAJAMARCA, 10, -10), zoom: 17.3, pitch: 64, bearing: -50 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "attack", sky: "dusk" },
   "caj-after": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.8, pitch: 60, bearing: -110 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "after", sky: "night" },
   // The ransom room, behind the west hall (scenes/ch3-rescate.js). Camera over the town to the

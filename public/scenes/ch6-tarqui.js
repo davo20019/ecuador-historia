@@ -833,7 +833,9 @@ export function tarquiLayer() {
       const plaza = mk(soldierParts({ pose: "aim" }), 450, { seed: 7, tint: perCoat, tint2: perTrou });
       const perMain = mk(soldierParts(), 2250, { seed: 8, tint: perCoat, tint2: perTrou });
       // Húsares de Junín: strength not recorded in our sources; the model shows 120 riders.
-      const husares = mk(riderParts({ hat: "shako", lance: true }), 120, { seed: 9, tint: horseColor, tint2: (i, r) => hsl(0.6, 0.4, 0.3 + r() * 0.06), gait: 9 });
+      const husares = mk(riderParts({ hat: "shako", lance: true, altSabre: true }), 120, { seed: 9, tint: horseColor, tint2: (i, r) => hsl(0.6, 0.4, 0.3 + r() * 0.06), gait: 9 });
+      // Officers and some troopers fight with the sabre instead of the lance (estimate: about one in six).
+      for (let i = 0; i < husares.count; i++) husares.alt[i] = i % 6 === 3 ? 1 : 0;
       api.crowds = { rifles, flank, colRest, vanguard, cedeno, colStaff, plaza, perMain, husares };
 
       const flags = new Flags(site, site.root);
@@ -847,8 +849,8 @@ export function tarquiLayer() {
       site.onUpdate(() => {
         for (const it of flags.items) {
           const [c, i, dx = 0.3] = it.follow;
-          const x = c.x[i] + Math.cos(c.heading[i]) * dx;
-          const z = c.z[i] - Math.sin(c.heading[i]) * dx;
+          const x = c.x[i] - Math.cos(c.heading[i]) * dx;
+          const z = c.z[i] + Math.sin(c.heading[i]) * dx;
           it.y = surface(x, z) - (site.groundAt(x, z) ?? 0) - 1.2;
         }
       });
@@ -1044,7 +1046,7 @@ export function tarquiLayer() {
         // Lances lowered for the charge; in the mêlée each rider thrusts in his own time.
         C.cedeno.action.fill(5);
         C.husares.action.fill(5);
-        for (const c of [C.cedeno, C.husares]) for (let i = 0; i < c.count; i++) later(2.5 + ((i * 37) % 23) * 0.15, () => (c.action[i] = 3));
+        for (const c of [C.cedeno, C.husares]) for (let i = 0; i < c.count; i++) later(2.5 + ((i * 37) % 23) * 0.15, () => (c.action[i] = c.alt[i] ? 1 : 3));
         // Keep the mêlée moving: riders wheel and close again every few seconds.
         for (let t = 7; t < 34; t += 3) later(t, () => {
           for (let i = 0; i < 100; i++) if (!C.cedeno.fallen[i] && rand() < 0.6) melee(C.cedeno, i, 42, 2.5 + rand() * 2, rand() * 2);

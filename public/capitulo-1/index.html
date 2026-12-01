@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Los pueblos antes de los incas · Historia del Ecuador en 3D</title>
+    <meta
+      name="description"
+      content="Recorre en 3D los pueblos del Ecuador antes de los incas: Real Alto, La Tolita, las balsas manteñas, Cochasquí y los cañaris de Pilaloma."
+    />
+    <meta name="theme-color" content="#0b2545" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Ecuador Abierto · Historia" />
+    <meta property="og:locale" content="es_EC" />
+    <meta property="og:title" content="Los pueblos antes de los incas · Historia del Ecuador en 3D" />
+    <meta
+      property="og:description"
+      content="Valdivia, La Tolita, los manteños, los caranquis y los cañaris, recorridos en 3D sobre el terreno real."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+    <link rel="stylesheet" href="/styles.css?v=3" />
+    <style>
+      .step .warn {
+        margin: 10px 0;
+        padding: 8px 12px;
+        border-left: 4px solid #d52b1e;
+        background: rgba(213, 43, 30, 0.07);
+        font-size: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map" aria-label="Mapa 3D del Ecuador"></div>
+    <div class="year" id="year" aria-live="polite"></div>
+
+    <header class="top">
+      <a href="https://ecuadorabierto.com/" class="brand">Ecuador Abierto</a>
+      <a href="/" class="crumb-link">Historia</a>
+      <span class="crumb">Capítulo 1</span>
+    </header>
+
+    <main id="story">
+      <section class="step hero" data-step="intro">
+        <p class="kicker">Historia del Ecuador en 3D · Capítulo 1</p>
+        <h1>Los pueblos antes de los incas</h1>
+        <p class="lede">
+          Los incas llegaron al actual Ecuador hacia 1460. Para entonces, en esta tierra se vivía desde
+          hacía más de diez mil años. Este capítulo recorre algunos de esos pueblos con lo que ha
+          encontrado la arqueología, sobre el terreno donde vivieron.
+        </p>
+        <p class="hint">Baja para empezar ↓</p>
+      </section>
+
+      <section class="step" data-step="ra-aldea">
+        <p class="date">Hacia 2500 a. C.</p>
+        <h2>Real Alto, una aldea con plaza</h2>
+        <p>
+          En el valle de Chanduy, en la península de Santa Elena, vivía la gente que los arqueólogos
+          llaman Valdivia. Su aldea de Real Alto llegó a ocupar unas 12 hectáreas: entre 80 y 100 casas
+          elípticas, de unos 12 por 8 metros, en una banda alrededor de una gran plaza rectangular.
+        </p>
+        <p>
+          Cultivaban maíz, pescaban y recogían mariscos. Vivían allí alrededor de mil personas.
+        </p>
+        <p class="src">Lathrap, Marcos y Zeidler, 1977 · Marcos, 1988 · The Met · Pearsall, 2003. Paredes, techos y orientación de la aldea: estimación. <a href="/capitulo-1/fuentes#realalto">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="ra-plaza">
+        <p class="date">Hacia 2500 a. C.</p>
+        <h2>Dos montículos frente a frente</h2>
+        <p>
+          En medio de la plaza, dos montículos de tierra se miraban, cada uno con un edificio encima.
+          En uno, que los arqueólogos llamaron la "casa de los osarios", había enterramientos. En el
+          otro, al este, la "casa de las fiestas", restos de grandes banquetes.
+        </p>
+        <p>
+          Real Alto no era solo un lugar para vivir: sus excavadores lo describieron como un centro
+          ceremonial.
+        </p>
+        <p class="src">Lathrap, Marcos y Zeidler, 1977 · The Met. Altura de los montículos y forma de los edificios: estimación. Cómo eran las fiestas no se sabe; la reunión es una ilustración. <a href="/capitulo-1/fuentes#realalto">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="ra-casa">
+        <p class="date">Hacia 2500 a. C.</p>
+        <h2>Ollas y figurillas</h2>
+        <p>
+          Fuera de cada casa se cocinaba, se hacían herramientas de piedra y se enterraba a los
+          muertos. La cerámica de Valdivia está entre las más antiguas de América, y sus figurillas de
+          barro muestran mujeres con peinados elaborados. No sabemos para qué servían.
+        </p>
+        <p>
+          La ropa de la escena es una suposición: las figurillas muestran poca o ninguna.
+        </p>
+        <p class="src">The Met · Marcos, 1988. Ropa, peinados y trabajo en la escena: estimación. <a href="/capitulo-1/fuentes#realalto">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="pueblos">
+        <p class="date">1500 a. C. – 1500 d. C.</p>
+        <h2>Muchos pueblos, mucho tiempo</h2>
+        <p>
+          Después de Valdivia vinieron Machalilla y Chorrera, y luego decenas de culturas regionales:
+          Bahía, Jama-Coaque, Guangala, La Tolita y otras. Más tarde, señoríos como los manteños en la
+          costa, los caranquis en el norte de la sierra y los cañaris en el sur.
+        </p>
+        <p>
+          Los nombres son de los arqueólogos, casi siempre por un sitio o un estilo de cerámica. Cómo
+          se llamaban a sí mismos los pueblos más antiguos, no lo sabemos.
+        </p>
+        <p class="src">Periodización usual de la arqueología ecuatoriana (Formativo, Desarrollo Regional, Integración). <a href="/capitulo-1/fuentes#mapa">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="tolita-isla">
+        <p class="date">Hacia 200 a. C. – 400 d. C.</p>
+        <h2>La Tolita, la isla de las tolas</h2>
+        <p>
+          En el delta del río Santiago, en el norte de Esmeraldas, una isla entre manglares se llenó de
+          montículos de tierra, las tolas, ordenados en U alrededor de una plaza. Era un centro
+          ceremonial y un gran cementerio de la región.
+        </p>
+        <p>En su mejor momento pudo tener unas 5.000 personas. Hacia el año 400 quedó abandonada; no se sabe por qué.</p>
+        <p class="src">Valdez, 1987 · Ugalde, 2009 · Scott, 2011 (citados de segunda mano). Número, tamaño y lugar exacto de las tolas en el modelo: estimación. <a href="/capitulo-1/fuentes#tolita">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="tolita-oro">
+        <p class="date">Hacia 200 a. C. – 400 d. C.</p>
+        <h2>Oro y platino</h2>
+        <p>
+          Los orfebres de La Tolita trabajaban el oro y también el platino, que en Europa no se supo
+          trabajar hasta el siglo XVIII. Como sus hornos no podían fundirlo, mezclaban granos de platino
+          con oro y los calentaban hasta que el oro los unía.
+        </p>
+        <p>
+          El platino venía en granos, en la arena de los ríos. Mucho de este oro se perdió: los
+          huaqueros saquearon las tumbas y fundieron las piezas.
+        </p>
+        <p class="src">Scott y Bray, 1980 · Scott, 2011. Talleres, lavado de arena y viviendas de la escena: estimación. <a href="/capitulo-1/fuentes#tolita">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="manteno-mar">
+        <p class="date">Hacia 800 – 1532 d. C.</p>
+        <h2>Los manteños y la concha roja</h2>
+        <p>
+          En la costa del sur de Manabí, la zona de Salango fue un centro de trabajo de Spondylus, la
+          concha espinosa de borde rojo que se saca buceando. Los pueblos de los Andes y del Perú la
+          usaban en sus ritos y la buscaban desde muy lejos.
+        </p>
+        <p>
+          Los manteños la llevaban por la costa en balsas de troncos con velas.
+        </p>
+        <p class="src">Expedition (Penn Museum), 2004 · Dewan y Hosler, 2008. Número de balsas y buzos: estimación. <a href="/capitulo-1/fuentes#mantenos">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="manteno-1526">
+        <p class="date">1526</p>
+        <h2>La balsa que vieron los españoles</h2>
+        <p>
+          El piloto Bartolomé Ruiz, que exploraba la costa para Pizarro, se encontró en el mar con una
+          balsa de unos 30 toneles. Tenía mástiles de buena madera, velas de algodón como las de sus
+          navíos, cuerdas de henequén y piedras por anclas.
+        </p>
+        <p>
+          Venían unas 20 personas; 11 se echaron al agua. Traían plata, oro y tejidos de lana y algodón,
+          para cambiarlos por conchas.
+        </p>
+        <p class="src">Relación Sámano-Xerez, hacia 1527. El lugar del encuentro no se conoce con precisión. Medidas de la balsa y del navío: estimación. <a href="/capitulo-1/fuentes#mantenos">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="cochasqui">
+        <p class="date">Hacia 1250 – 1550 d. C.</p>
+        <h2>Cochasquí: pirámides de tierra</h2>
+        <p>
+          En las faldas del Mojanda, a unos 3.000 metros, los caranquis levantaron 15 pirámides
+          truncadas de tierra y cangahua. Nueve tienen rampas que llegan a la cima por el lado sur. La
+          mayor tiene una plataforma de 80 por 90 metros, unos 20 de alto y una rampa de más de 200.
+        </p>
+        <p>Cerca hay al menos 15 montículos funerarios redondos, y otros tantos que solo se ven desde el aire.</p>
+        <p class="src">Oberem, 1981 · Bray, 2008. Ubicación de cada pirámide en el modelo: estimación. <a href="/capitulo-1/fuentes#cochasqui">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="cochasqui-rampa">
+        <p class="date">Hacia 1250 – 1550 d. C.</p>
+        <h2>Templos redondos en la cima</h2>
+        <p>
+          Sobre las plataformas hubo edificios de planta circular. El equipo de Oberem los interpretó
+          como templos y reconstruyó su forma con techo cónico.
+        </p>
+        <p>
+          Los caranquis no tenían un rey: vivían en señoríos, cada uno con su señor, aliados o rivales
+          de los vecinos. Fueron los que más resistieron a los incas.
+        </p>
+        <p class="src">Oberem y Wurster, 1981 · Salomon, 1986. La gente subiendo con cargas es una ilustración. <a href="/capitulo-1/fuentes#cochasqui">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="velasco">
+        <p class="date">Una historia que no fue</p>
+        <h2>El "Reino de Quito" no existió</h2>
+        <p>
+          En 1789 el jesuita Juan de Velasco escribió que antes de los incas hubo un Reino de Quito,
+          gobernado por los shyris, reyes llegados de la costa. Se enseñó en las escuelas durante mucho
+          tiempo.
+        </p>
+        <p class="warn">
+          Ningún cronista del siglo XVI habla de los shyris, y la arqueología no ha encontrado nada que
+          respalde ese reino. Jacinto Jijón y Caamaño lo llamó una fábula en 1918.
+        </p>
+        <p>Lo que muestran los documentos y las excavaciones son muchos señoríos, no un reino.</p>
+        <p class="src">Velasco, 1789 · Jijón y Caamaño, 1918 · Salomon, 1986. <a href="/capitulo-1/fuentes#velasco">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="pilaloma">
+        <p class="date">Hacia 1000 – 1400 d. C.</p>
+        <h2>Los cañaris de Pilaloma</h2>
+        <p>
+          Antes del templo inca de Ingapirca había allí un conjunto cañari, Pilaloma: habitaciones
+          alrededor de un patio rectangular, en una loma junto al promontorio de roca donde los incas
+          construirían después "El Castillo".
+        </p>
+        <p>
+          Los cañaris vivían en señoríos en las actuales provincias de Cañar y Azuay. Cerca, en Cerro
+          Narrío, hay restos de pueblos mucho más antiguos.
+        </p>
+        <p class="src">Fresco y Cobo, 1978 · Alcina Franch, 1978 · Collier y Murra, 1943. Forma de las habitaciones y techos: estimación. <a href="/capitulo-1/fuentes#pilaloma">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="pilaloma-tumba">
+        <p class="date">Hacia 1000 – 1400 d. C.</p>
+        <h2>La tumba del patio</h2>
+        <p>
+          En el centro del patio, bajo una capa de cantos rodados, había un pozo con once personas
+          enterradas. La principal era una mujer adulta, con muchos adornos. Junto a la tumba se
+          levantaba una gran piedra, una huanca, con una mesa de ofrendas a su pie.
+        </p>
+        <p>Los excavadores creen que fue una sacerdotisa. Es una hipótesis.</p>
+        <p class="src">Fresco y Cobo, 1978, sobre la excavación de la Misión Española (1974–1975). La gente reunida es una ilustración. <a href="/capitulo-1/fuentes#pilaloma">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="incas">
+        <p class="date">Hacia 1460 – 1470</p>
+        <h2>Llegan los incas</h2>
+        <p>
+          Desde el sur, los ejércitos de Túpac Yupanqui conquistaron a los cañaris. Los incas
+          fundaron Tomebamba y levantaron su templo sobre la loma cañari de Ingapirca.
+        </p>
+        <p>
+          Someter a los pueblos del norte les costaría décadas de guerra. Esa es la historia del
+          capítulo 2.
+        </p>
+        <p class="src">Fechas según la cronología usual (Rowe, 1945); son aproximadas. <a href="/capitulo-1/fuentes#incas">Fuentes</a></p>
+      </section>
+
+      <section class="step outro" data-step="outro">
+        <h2>Capítulos</h2>
+        <ul class="chapters">
+          <li class="current"><span>1</span> <a href="/capitulo-1/">Los pueblos antes de los incas</a></li>
+          <li><span>2</span> <a href="/capitulo-2/">La conquista inca del norte</a></li>
+          <li><span>3</span> <a href="/capitulo-3/">La caída de Quito, 1527–1535</a></li>
+          <li><span>4</span> <a href="/capitulo-4/">La Real Audiencia de Quito</a></li>
+          <li><span>5</span> <a href="/capitulo-5/">Independencia: del 10 de agosto al Pichincha</a></li>
+          <li><span>6</span> <a href="/capitulo-6/">La Gran Colombia y la República, 1822–1830</a></li>
+        </ul>
+        <p class="note">
+          Las escenas en 3D siguen los informes de excavación y las crónicas; donde no dicen nada, el
+          modelo lo indica. <a href="/capitulo-1/fuentes">Ver fuentes y decisiones del modelo</a>.
+        </p>
+        <p><a href="/">← Todos los capítulos</a> · <a href="/capitulo-2/">Capítulo 2: La conquista inca del norte →</a></p>
+      </section>
+    </main>
+
+    <noscript><p class="noscript">Este recorrido necesita JavaScript para mostrar el mapa 3D.</p></noscript>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/",
+          "@scenes/engine": "/scenes/engine.js?v=22",
+          "@scenes/figures": "/scenes/figures.js?v=21",
+          "@scenes/ch1-common": "/scenes/ch1-common.js?v=2",
+          "@scenes/ch1-realalto": "/scenes/ch1-realalto.js?v=2",
+          "@scenes/ch1-tolita": "/scenes/ch1-tolita.js?v=2",
+          "@scenes/ch1-balsa": "/scenes/ch1-balsa.js?v=2",
+          "@scenes/ch1-cochasqui": "/scenes/ch1-cochasqui.js?v=2",
+          "@scenes/ch1-pilaloma": "/scenes/ch1-pilaloma.js?v=2"
+        }
+      }
+    </script>
+    <script type="module" src="/capitulo-1/chapter.js?v=2"></script>
+  </body>
+</html>

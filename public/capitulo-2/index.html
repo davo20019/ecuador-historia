@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>La conquista inca del norte · Historia del Ecuador en 3D</title>
+    <meta
+      name="description"
+      content="Recorre en 3D sobre los Andes cómo los incas conquistaron el actual Ecuador: los cañaris, Tomebamba, Ingapirca, Cochasquí, Yahuarcocha y la muerte de Huayna Cápac."
+    />
+    <meta name="theme-color" content="#0b2545" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Ecuador Abierto · Historia" />
+    <meta property="og:locale" content="es_EC" />
+    <meta property="og:title" content="La conquista inca del norte · Historia del Ecuador en 3D" />
+    <meta
+      property="og:description"
+      content="Los cañaris, Tomebamba, Ingapirca, Cochasquí y Yahuarcocha, recorridos en 3D sobre los Andes."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+    <link rel="stylesheet" href="/styles.css?v=3" />
+  </head>
+  <body>
+    <div id="map" aria-label="Mapa 3D de los Andes"></div>
+    <div class="year" id="year" aria-live="polite"></div>
+
+    <header class="top">
+      <a href="https://ecuadorabierto.com/" class="brand">Ecuador Abierto</a>
+      <a href="/" class="crumb-link">Historia</a>
+      <span class="crumb">Capítulo 2</span>
+    </header>
+
+    <main id="story">
+      <section class="step hero" data-step="intro">
+        <p class="kicker">Historia del Ecuador en 3D · Capítulo 2</p>
+        <h1>La conquista inca del norte</h1>
+        <p class="lede">
+          En la segunda mitad del siglo XV, los ejércitos del Cusco llegaron a las tierras de los
+          cañaris. En unos sesenta años de guerras, ciudades nuevas y caminos, el actual Ecuador pasó a
+          ser el norte del Tahuantinsuyo. Esta es esa historia, sobre los mismos Andes.
+        </p>
+        <p class="hint">Baja para empezar ↓</p>
+      </section>
+
+      <section class="step" data-step="canari">
+        <p class="date">Antes de los incas</p>
+        <h2>Hatun Cañar, tierra de los cañaris</h2>
+        <p>
+          Los cañaris vivían en lo que hoy es Azuay y Cañar. Cieza de León los describe con el cabello
+          muy largo y una corona de varillas finas, y dice que sus casas eran pequeñas, de piedra y con
+          techo de paja.
+        </p>
+        <p>
+          En Ingapirca, que Cieza llama Hatun Cañar, los arqueólogos hallaron en el sector de Pilaloma
+          una tumba colectiva cañari en el centro de un patio, junto a una gran piedra parada: un
+          personaje principal y diez acompañantes.
+        </p>
+        <p class="src">Cieza de León, 1553 · Fresco, excavaciones de 1978–1982. Forma de las casas y del patio: estimación. <a href="/capitulo-2/fuentes#ingapirca">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="tupac">
+        <p class="date">Hacia 1460–1480 (fechas aproximadas)</p>
+        <h2>Túpac Yupanqui va al norte</h2>
+        <p>
+          Según Sarmiento de Gamboa, el inca Pachacútec mandó a su hijo Túpac Inca Yupanqui a
+          conquistar el norte. Por el Qhapaq Ñan, el camino real, su ejército subió desde el Cusco por
+          Cajamarca y la tierra de los paltas hasta la de los cañaris.
+        </p>
+        <p>
+          Las fechas son inciertas. Las que suelen darse vienen de la cronología que John Rowe armó en
+          1945 con los datos de los cronistas: Túpac habría reinado entre 1471 y 1493.
+        </p>
+        <p class="src">Sarmiento de Gamboa, 1572, cap. 44–46 · Rowe, 1945. Rutas aproximadas. <a href="/capitulo-2/fuentes#cronologia">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="war">
+        <p class="date">Campaña de Túpac Inca</p>
+        <h2>La batalla por Tumipampa</h2>
+        <p>
+          Sarmiento cuenta que el señor cañari Pisar Cápac se alió con Pillahuaso, señor de Quito, y que
+          juntos esperaron a Túpac con un gran ejército: respondieron que eran libres y no querían servir
+          a nadie.
+        </p>
+        <p>
+          La batalla estuvo indecisa hasta que el Inca bajó de su litera y llamó a la reserva. Sarmiento
+          da 250.000 soldados incas y 50.000 de reserva, cifras que nadie puede comprobar.
+        </p>
+        <p class="src">Sarmiento, cap. 46. Lugar exacto: desconocido. El modelo muestra unas 5.400 figuras, sin escala. <a href="/capitulo-2/fuentes#tumipampa">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="build">
+        <p class="date">Hacia 1470–1500</p>
+        <h2>Nace Tomebamba</h2>
+        <p>
+          Los incas levantaron una ciudad nueva junto al río, en un llano grande "cerca de dos ríos
+          pequeños", según Cieza. Huayna Cápac, hijo de Túpac, nació allí según Sarmiento, y la hizo su
+          residencia favorita.
+        </p>
+        <p>
+          Cieza oyó que muchas piedras del templo se trajeron desde el Cusco con sogas. Parece leyenda,
+          pero Dennis Ogburn mostró en 2004 que piedras de una obra inca en Saraguro, al sur, sí venían de
+          una cantera junto al Cusco, a unos 1.600 km.
+        </p>
+        <p class="src">Cieza, cap. 44 · Sarmiento, cap. 46 y 60 · Ogburn, 2004. <a href="/capitulo-2/fuentes#tomebamba">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="ingapirca">
+        <p class="date">Hacia 1490–1525</p>
+        <h2>Ingapirca, el óvalo inca</h2>
+        <p>
+          Junto al antiguo centro cañari, los incas construyeron su obra más conocida en el Ecuador: una
+          plataforma ovalada de unos 37 por 12 metros, de piedra finamente labrada y ajustada sin
+          argamasa. En el siglo XVIII, Ulloa la describió como "una torre oval con dos cuartos".
+        </p>
+        <p>
+          El sector cañari de Pilaloma, con su tumba, quedó en pie al lado de los edificios incas.
+        </p>
+        <p class="src">Ulloa, citado por Markham, 1864 · Alcina Franch, 1978 · Fresco. Medidas según fuentes de divulgación; el edificio de arriba es una estimación. <a href="/capitulo-2/fuentes#ingapirca">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="height">
+        <p class="date">Hacia 1500–1525</p>
+        <h2>Tomebamba en su apogeo</h2>
+        <p>
+          Cieza, que pasó por sus ruinas hacia 1547, escribió que sus edificios estaban entre los más
+          ricos y espléndidos de todo el reino, y que lo que veía superaba lo que le contaban.
+        </p>
+        <p>
+          En Pumapungo quedan cinco terrazas que suben hacia el templo principal, un canal y un
+          estanque. Cieza menciona galpones para las tropas y depósitos que siempre estaban llenos.
+        </p>
+        <p class="src">Cieza, cap. 44 · Parque Arqueológico Pumapungo · Uhle, 1923. El plano de cada edificio no se conoce: es una estimación. <a href="/capitulo-2/fuentes#tomebamba">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="gold">
+        <p class="date">Hacia 1500–1525</p>
+        <h2>Paredes de oro</h2>
+        <p>
+          Por dentro, dice Cieza, las paredes del templo del Sol y de los palacios estaban forradas de
+          planchas del oro más fino, labradas con muchas figuras. Las portadas estaban pintadas y tenían
+          piedras preciosas y esmeraldas. Los techos eran de paja.
+        </p>
+        <p>
+          Dentro había manojos de paja de oro, tinajas, y más de doscientas mujeres dedicadas al Sol. El
+          modelo quita el techo para mostrar el interior.
+        </p>
+        <p class="src">Cieza, cap. 44. Figuras de las planchas y número de objetos: estimación. <a href="/capitulo-2/fuentes#tomebamba">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="north">
+        <p class="date">Hacia 1500–1520 (aproximado)</p>
+        <h2>Huayna Cápac y la guerra del norte</h2>
+        <p>
+          Sarmiento cuenta que los pastos, quitos, caranquis y cayambis se rebelaron y mataron a los
+          gobernadores incas. Huayna Cápac reunió gente de las cuatro partes del imperio, sometió a los
+          pastos y avanzó contra las fortalezas de Cochasquí y Caranqui. Lo acompañaban sus hijos
+          Atahualpa y Ninan Cuyoche.
+        </p>
+        <p>Fue una guerra larga: unos diez años, según la arqueóloga Tamara Bray.</p>
+        <p class="src">Sarmiento, cap. 60 · Bray, citada en Archaeology, 2013. Rutas aproximadas. <a href="/capitulo-2/fuentes#norte">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="cochasqui">
+        <p class="date">Guerra del norte</p>
+        <h2>Cochasquí</h2>
+        <p>
+          Cochasquí, en las faldas del Mojanda, era uno de los centros de los caranquis: quince
+          pirámides truncadas de tierra, nueve de ellas con largas rampas.
+        </p>
+        <p>
+          Sarmiento dice que sus defensores resistieron con valor y que murieron muchos de los dos lados
+          antes de que la tomaran. Los que escaparon se refugiaron en la fortaleza de Caranqui.
+        </p>
+        <p class="src">Sarmiento, cap. 60 · estudios del sitio. Tamaño y forma de cada pirámide y casas: estimación. <a href="/capitulo-2/fuentes#norte">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="fortress">
+        <p class="date">Guerra del norte</p>
+        <h2>La fortaleza de los cayambis</h2>
+        <p>
+          Según Sarmiento, la fortaleza tenía cinco murallas. En un asalto, Huayna Cápac cayó al suelo y
+          lo salvaron mil de su guardia. Su hermano Auqui Toma ganó cuatro murallas, pero murió en la
+          entrada de la quinta.
+        </p>
+        <p>
+          Al final el Inca fingió una retirada. Los cayambis salieron a perseguirlo, y una parte de su
+          ejército, al mando de Michi, entró por detrás y quemó la fortaleza.
+        </p>
+        <p class="src">Sarmiento, cap. 60. Dónde estaba la fortaleza no se sabe con certeza: el modelo la pone en una loma junto a Yahuarcocha. <a href="/capitulo-2/fuentes#norte">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="lake">
+        <p class="date">Guerra del norte</p>
+        <h2>Yahuarcocha, la "laguna de sangre"</h2>
+        <p>
+          Los cayambis huyeron a una laguna cercana para esconderse en los totorales, y Huayna Cápac la
+          hizo rodear. Sarmiento escribe que la matanza tiñó el agua y que de allí viene el nombre. Los
+          jefes Pinto y Canto subieron a dos árboles de un islote; Canto fue capturado y Pinto escapó.
+        </p>
+        <p>
+          Las cifras no coinciden: Cieza oyó que mataron a más de 20.000; Garcilaso creía que fueron unos
+          2.000. Sarmiento no da número.
+        </p>
+        <p class="src">Sarmiento, cap. 60 · Cieza, cap. 37 · Garcilaso, citado por Markham. Islote y figuras: estimación. <a href="/capitulo-2/fuentes#norte">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="caranqui">
+        <p class="date">Hacia 1500–1530</p>
+        <h2>Caranqui, el templo del agua</h2>
+        <p>
+          Tras la guerra, los incas construyeron en Caranqui, al sur de la actual Ibarra. Cieza vio allí
+          una pequeña plaza con un estanque de piedra labrada, palacios de piedras grandes muy bien
+          ajustadas y un templo del Sol con paredes forradas de oro y plata.
+        </p>
+        <p>
+          En 2008, Tamara Bray y José Echeverría excavaron ese estanque: unos 10 por 16 metros, de piedra
+          fina, con caños al sur y un canal al este. Bray cree que lo hizo Huayna Cápac y que Atahualpa lo
+          remodeló.
+        </p>
+        <p class="src">Cieza, cap. 37 · Bray y Echeverría. Edificios alrededor del estanque: estimación. <a href="/capitulo-2/fuentes#caranqui">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="death">
+        <p class="date">Hacia 1524–1528</p>
+        <h2>Llega la epidemia</h2>
+        <p>
+          Una epidemia llegó antes que los españoles. Mató en el Cusco a gobernadores y parientes del
+          Inca. Huayna Cápac enfermó y murió en Quito, según Sarmiento; otras versiones dicen Tomebamba.
+          Su heredero elegido, Ninan Cuyoche, murió también.
+        </p>
+        <p>
+          Sarmiento da el año 1524; Cieza dice que aún vivía cuando supo de los barcos de Pizarro, en
+          1528. La causa también se discute: de diecisiete cronistas que dan una, solo seis dicen viruela.
+        </p>
+        <p class="src">Sarmiento, cap. 62 · Cieza, cap. 44 · McCaa y otros, "Why Blame Smallpox?". <a href="/capitulo-2/fuentes#muerte">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="funeral">
+        <p class="date">Hacia 1527</p>
+        <h2>El cuerpo del Inca en Tumipampa</h2>
+        <p>
+          Los augurios no favorecieron a ningún heredero, y el Inca murió antes de nombrar a otro. Su
+          cuerpo fue embalsamado en Tumipampa para llevarlo al Cusco, donde décadas después el licenciado
+          Polo lo encontró escondido.
+        </p>
+        <p>Cusi Túpac Yupanqui mandó decir en el Cusco que el sucesor era Huáscar.</p>
+        <p class="src">Sarmiento, cap. 62–63. El cortejo es una ilustración: las fuentes no describen la llegada. <a href="/capitulo-2/fuentes#muerte">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="split">
+        <p class="date">1527–1529</p>
+        <h2>Dos herederos</h2>
+        <p>
+          Huáscar fue coronado en el Cusco. Atahualpa, que había hecho la guerra del norte junto a su
+          padre, se quedó en Quito con el ejército veterano y sus generales.
+        </p>
+        <p>
+          Cieza cuenta que, tras vencer en Ambato a Atoco, general de Huáscar, Atahualpa mandó matar a
+          muchos cañaris. Por eso, dice, había tan pocos hombres en su tierra. La historia sigue en el
+          capítulo 3.
+        </p>
+        <p class="src">Sarmiento, cap. 60–63 · Cieza, cap. 44. <a href="/capitulo-2/fuentes#muerte">Fuentes</a></p>
+      </section>
+
+      <section class="step outro" data-step="outro">
+        <h2>Capítulos</h2>
+        <ul class="chapters">
+          <li><span>1</span> <a href="/capitulo-1/">Los pueblos antes de los incas: Valdivia, cañaris, quitus-caras</a></li>
+          <li class="current"><span>2</span> <a href="/capitulo-2/">La conquista inca del norte</a></li>
+          <li><span>3</span> <a href="/capitulo-3/">La caída de Quito, 1527–1535</a></li>
+          <li><span>4</span> <a href="/capitulo-4/">La Real Audiencia de Quito</a></li>
+          <li><span>5</span> <a href="/capitulo-5/">Independencia: del 10 de agosto al Pichincha</a></li>
+          <li><span>6</span> <a href="/capitulo-6/">La Gran Colombia y la República, 1822–1830</a></li>
+        </ul>
+        <p class="note">
+          Las rutas son aproximadas. Las escenas en 3D siguen a los cronistas y a la arqueología; donde no
+          dicen nada, el modelo lo indica. <a href="/capitulo-2/fuentes">Ver fuentes y decisiones del modelo</a>.
+        </p>
+        <p><a href="/">← Todos los capítulos</a> · <a href="/capitulo-1/">← Capítulo 1</a> · <a href="/capitulo-3/">Capítulo 3: La caída de Quito →</a></p>
+      </section>
+    </main>
+
+    <noscript><p class="noscript">Este recorrido necesita JavaScript para mostrar el mapa 3D.</p></noscript>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/",
+          "@scenes/engine": "/scenes/engine.js?v=22",
+          "@scenes/figures": "/scenes/figures.js?v=21",
+          "@scenes/ch2-common": "/scenes/ch2-common.js?v=2",
+          "@scenes/ch2-tomebamba": "/scenes/ch2-tomebamba.js?v=2",
+          "@scenes/ch2-ingapirca": "/scenes/ch2-ingapirca.js?v=2",
+          "@scenes/ch2-cochasqui": "/scenes/ch2-cochasqui.js?v=2",
+          "@scenes/ch2-yahuarcocha": "/scenes/ch2-yahuarcocha.js?v=2",
+          "@scenes/ch2-caranqui": "/scenes/ch2-caranqui.js?v=2"
+        }
+      }
+    </script>
+    <script type="module" src="/capitulo-2/chapter.js?v=2"></script>
+  </body>
+</html>

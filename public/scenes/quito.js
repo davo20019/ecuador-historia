@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { SiteLayer, canvasTexture, rng, addSun, drapedGround, liftInstances, keepDraped, smokeColumns } from "@scenes/engine";
 import { Crowd, clothTexture } from "@scenes/figures";
+import { textLabel } from "@scenes/ch3-common";
 
 // Plaza de San Francisco, where an Inca sector stood.
 export const ORIGIN = [-78.5153, -0.2203];
@@ -183,7 +184,24 @@ export function quitoLayer() {
         tint: (i, r) => new THREE.Color().setHSL(0.1, 0.25, 0.5 + r() * 0.2),
       });
       const ground3 = (x, z) => (site.groundAt(x, z) ?? 0) + 1.2;
-      const crowds = { leaving, horses, foot, canari };
+      // 1535: Rumiñahui brought in as a prisoner (how and by whom is not in the sources we read).
+      // A distinct dark-red tunic for him; plain tunics for others taken with him (estimate).
+      const prisoners = new Crowd(site.root, "inca", 3, {
+        seed: 25,
+        tunic: clothTexture(),
+        tint: (i) => new THREE.Color().setHSL(i === 0 ? 0.0 : 0.08, i === 0 ? 0.55 : 0.2, i === 0 ? 0.3 : 0.45),
+      });
+      const crowds = { leaving, horses, foot, canari, prisoners };
+      // A label that follows Rumiñahui as he is led in.
+      const tag = new THREE.Group();
+      tag.add(textLabel("Rumiñahui, prisionero", { h: 1.6 }));
+      site.root.add(tag);
+      site.onUpdate(() => {
+        tag.visible = api.phase === "end";
+        if (!tag.visible) return;
+        tag.children[0].rotation.y = (-site.map.getBearing() * Math.PI) / 180;
+        tag.position.set(prisoners.x[0], ground3(prisoners.x[0], prisoners.z[0]) + 4.2, prisoners.z[0]);
+      });
       for (const c of Object.values(crowds)) {
         c.ground = ground3;
         site.onUpdate((dt) => c.update(dt));
@@ -210,7 +228,42 @@ export function quitoLayer() {
     }
     api.phase = phase;
     const rand = rng(5);
-    const { leaving, horses, foot, canari } = api.crowds;
+    const { leaving, horses, foot, canari, prisoners } = api.crowds;
+    prisoners.visible.fill(phase === "end" ? 1 : 0);
+    if (phase === "end") {
+      // June 1535: the Spanish villa on the ruins. The fires are out; the garrison and the Cañari
+      // stand around the old plaza while the prisoners are led in from the north. The execution
+      // itself is not shown.
+      api.fires.visible = false;
+      api.smoulder.visible = false;
+      api.sun.color.set(0xfff0dd);
+      // A year after the fire: brighter light so the scene does not read as night.
+      api.hemi.intensity = 1.6;
+      leaving.visible.fill(0);
+      const ring = (c, i, n, rad, jitter) => {
+        const a = (i / n) * Math.PI * 2;
+        const rr = rad + (rand() - 0.5) * jitter;
+        c.place(i, Math.cos(a) * rr, Math.sin(a) * rr * 0.9, Math.atan2(-Math.cos(a), -Math.sin(a)));
+      };
+      canari.visible.fill(1);
+      for (let i = 0; i < canari.count; i++) ring(canari, i, canari.count, 30, 10);
+      foot.visible.fill(1);
+      for (let i = 0; i < foot.count; i++) ring(foot, i, foot.count, 20, 4);
+      horses.visible.fill(1);
+      for (let i = 0; i < horses.count; i++) {
+        if (i < 8) {
+          // Riders escorting the prisoners down from the north.
+          horses.place(i, -20 + (i % 2) * 6, -95 - Math.floor(i / 2) * 6, 0);
+          horses.route(i, [[-12 + (i % 2) * 6, -40 - Math.floor(i / 2) * 5]], 1.1, 0);
+        } else ring(horses, i, horses.count, 42, 6);
+      }
+      for (let i = 0; i < 3; i++) {
+        prisoners.place(i, -9 + i * 1.2, -88, 0);
+        prisoners.route(i, [[-9 + i * 1.2, -8]], 1.05, 0);
+      }
+      return;
+    }
+    api.hemi.intensity = 0.9;
     if (phase === "burning") {
       api.fires.visible = true;
       api.smoulder.visible = false;

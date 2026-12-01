@@ -17,6 +17,25 @@ read its `index.html`, `chapter.js`, and `public/scenes/cajamarca.js` before sta
 - Violence: show what happened, without gore (fallen figures, no blood).
 - Spanish (Ecuador), plain and direct. Short panels: two short paragraphs at most.
 
+## Realism (required)
+
+Scenes must look realistic, not toy-like:
+
+- No flat single colors: canvas textures with variation on every surface (stone courses, adobe,
+  thatch, roof tiles, plaster, wood, cloth, earth, grass), MeshStandardMaterial with sensible
+  roughness/metalness, per-instance tints for variety.
+- Real proportions and period details from the sources: wall thickness, roof pitch and eaves,
+  doorways and windows set into walls, steps, terraces, courtyards, plinths. Buildings seated on the
+  terrain with foundations.
+- People 1.5–1.7 m, varied skin and cloth tones, clothing and objects from the sources, natural
+  spacing (rigid grids only for troops in formation), some idle variation.
+- Period ground and vegetation that fit the place (no eucalyptus before the 1860s); water, smoke,
+  fire where relevant.
+- Sun direction and color for the time of day, shadows, hemisphere fill so nothing is pure black,
+  matching sky.
+- At least one close camera per scene (zoom 18–19.5 over open ground) plus a wider establishing view.
+- Realism never invents facts: details not in the sources are marked as estimates.
+
 ## Files
 
 ```

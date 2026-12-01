@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Fuentes · Los pueblos antes de los incas · Historia del Ecuador en 3D</title>
+    <meta name="description" content="Los estudios y documentos detrás de las escenas en 3D del capítulo 1, y qué partes del modelo son estimaciones." />
+    <meta name="theme-color" content="#0b2545" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ink: #0b2545;
+        --muted: #5a6b85;
+        --line: #dde3ee;
+        --brand: #034ea2;
+        --bg: #f4f6fa;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      body::before {
+        content: "";
+        display: block;
+        height: 8px;
+        background: linear-gradient(#ffd100 0 50%, #034ea2 50% 75%, #d52b1e 75%);
+      }
+      main { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+      h1, h2 { font-family: "Fraunces", Georgia, serif; line-height: 1.2; }
+      h1 { font-size: 36px; margin: 8px 0 12px; }
+      h2 { font-size: 24px; margin: 40px 0 10px; }
+      a { color: var(--brand); }
+      .back { font-size: 14px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+      th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+      th { color: var(--muted); font-weight: 600; }
+      .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+      .ok { background: #e3f3e8; color: #1d6b3a; }
+      .est { background: #fff4c2; color: #6b5200; }
+      .no { background: #fde6e4; color: #8e2018; }
+      .warn { border-left: 4px solid #d52b1e; padding: 8px 12px; background: rgba(213, 43, 30, 0.07); }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 6px; }
+      .muted { color: var(--muted); font-size: 14px; }
+      .table-wrap { overflow-x: auto; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) { --ink: #e6edf8; --muted: #9fb0c8; --line: #2a3a55; --brand: #7fb2ff; --bg: #0b1626; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="back"><a href="/capitulo-1/">← Volver al capítulo 1</a></p>
+      <h1>Fuentes y decisiones del modelo</h1>
+      <p>
+        Para los pueblos antes de los incas no hay crónicas: casi todo lo que sabemos sale de la
+        arqueología. Las escenas siguen los informes de excavación y los estudios publicados. Cuando
+        no dicen nada, el modelo usa una estimación y aquí la marcamos. La única fuente escrita de
+        testigos es la relación de la balsa de 1526.
+      </p>
+      <p>
+        <span class="tag ok">Fuente</span> lo dice un informe, un estudio o un testigo.
+        <span class="tag est">Estimación</span> no está en las fuentes; es una suposición razonable.
+        <span class="tag no">Desconocido</span> nadie lo registró.
+      </p>
+
+      <h2>Documentos</h2>
+      <ul>
+        <li>
+          <em>Relación Sámano-Xerez</em>, hacia 1527–1528, atribuida a Juan de Sámano con texto de
+          Francisco de Xerez. Describe la balsa que capturó Bartolomé Ruiz. Publicada en la
+          <em>Colección de documentos inéditos para la historia de España</em>, t. V (Madrid, 1844), y en
+          la edición de Concepción Bravo de la <em>Verdadera relación</em> de Xerez (pp. 169–184). Leída
+          aquí a través de las citas en Dewan y Hosler (2008) y en
+          <a href="https://en.wikipedia.org/wiki/Pre-Columbian_rafts">Pre-Columbian rafts</a>; aún no la leímos completa en el original.
+        </li>
+        <li>
+          Pedro Cieza de León, <em>Crónica del Perú</em>, primera parte, 1553. Describe a los cañaris de su
+          tiempo (cabello largo, corona de varillas finas).
+          <a href="https://archive.org/details/travelsofpedrode33ciez">Traducción de C. Markham, 1864</a>.
+        </li>
+        <li>
+          Juan de Velasco, <em>Historia del Reino de Quito en la América Meridional</em>, terminada en 1789,
+          publicada en 1841–1844. Es la fuente del "Reino de Quito" y de los shyris (ver abajo).
+        </li>
+      </ul>
+
+      <h2>Estudios</h2>
+      <ul>
+        <li>D. W. Lathrap, J. G. Marcos y J. A. Zeidler, "Real Alto: An Ancient Ceremonial Center", <em>Archaeology</em> 30(1): 2–13, 1977.</li>
+        <li>J. G. Marcos, <em>Real Alto: la historia de un centro ceremonial Valdivia</em>, ESPOL, Guayaquil, 1988.</li>
+        <li>The Metropolitan Museum of Art, "Real Alto", <em>Heilbrunn Timeline of Art History</em>. <a href="https://www.metmuseum.org/essays/real-alto">metmuseum.org</a></li>
+        <li>D. M. Pearsall, "Plant food resources of the Ecuadorian Formative", en J. S. Raymond y R. L. Burger (eds.), <em>Archaeology of Formative Ecuador</em>, Dumbarton Oaks, 2003; y Pearsall, Chandler-Ezell y Zeidler, <em>Journal of Archaeological Science</em> 31, 2004 (maíz en Real Alto).</li>
+        <li>F. Valdez, <em>Proyecto arqueológico La Tolita (1983–1986)</em>, Banco Central del Ecuador, 1987; y trabajos de 2004 y 2008. Citados a través de <a href="https://en.wikipedia.org/wiki/La_Tolita">Tumaco-La Tolita culture</a>.</li>
+        <li>D. A. Scott, "La Tolita/Tumaco Culture: Master Metalsmiths in Gold and Platinum", <em>Latin American Antiquity</em> 22(1): 65–95, 2011. <a href="https://doi.org/10.7183/1045-6635.22.1.65">doi</a></li>
+        <li>D. A. Scott y W. Bray, "Ancient Platinum Technology in South America", <em>Platinum Metals Review</em> 24(4), 1980.</li>
+        <li>M. P. Ugalde, 2009, sobre La Tolita como necrópolis regional (citado de segunda mano).</li>
+        <li>L. Dewan y D. Hosler, "Ancient Maritime Trade on Balsa Rafts: An Engineering Analysis", <em>Journal of Anthropological Research</em> 64(1), 2008.</li>
+        <li>"The Complex Interplay of Culture and Nature in Coastal South-Central Ecuador", <em>Expedition</em> 46(1), Penn Museum, 2004, sobre el trabajo de Spondylus en Río Chico y Salango. <a href="https://penn.museum/documents/publications/expedition/46-1/The%20Complex%20Interplay.pdf">PDF</a></li>
+        <li>U. Oberem (ed.), <em>Cochasquí: estudios arqueológicos</em>, Instituto Otavaleño de Antropología, 1981, sobre las excavaciones de la Universidad de Bonn en 1964–65; incluye W. W. Wurster, "Aportes a la reconstrucción de edificios con planta circular sobre las pirámides con rampa de Cochasquí". Leído a través de citas y resúmenes; ver también <a href="https://en.wikipedia.org/wiki/Cochasqu%C3%AD">Cochasquí</a>.</li>
+        <li>T. L. Bray, "Late Pre-Hispanic Chiefdoms of Highland Ecuador", en H. Silverman y W. Isbell (eds.), <em>Handbook of South American Archaeology</em>, Springer, 2008.</li>
+        <li>F. Salomon, <em>Native Lords of Quito in the Age of the Incas</em>, Cambridge University Press, 1986.</li>
+        <li>A. Fresco y W. Cobo, "Consideraciones etnohistóricas acerca de una tumba de pozo y cámara de Ingapirca (Ecuador)", <em>Revista Española de Antropología Americana</em>, c. 1978. <a href="https://revistas.ucm.es/index.php/REAA/article/download/REAA7878110147A/25359/26520">PDF</a></li>
+        <li>A. Fresco, "Excavaciones en Ingapirca (Ecuador): 1978–1982", <em>Revista Española de Antropología Americana</em> 14, 1984. <a href="https://revistas.ucm.es/index.php/REAA/article/download/REAA8484110085A/25022/26183">PDF</a></li>
+        <li>J. Alcina Franch, "Ingapirca: arquitectura y áreas de asentamiento", <em>Revista Española de Antropología Americana</em> 8, 1978.</li>
+        <li>D. Collier y J. V. Murra, <em>Survey and Excavations in Southern Ecuador</em>, Field Museum, 1943 (Cerro Narrío).</li>
+        <li>J. Jijón y Caamaño, "Examen crítico de la veracidad de la Historia del Reino de Quito del P. Juan de Velasco", <em>Boletín de la Sociedad Ecuatoriana de Estudios Históricos Americanos</em> 1, 1918.</li>
+        <li>J. H. Rowe, "Absolute Chronology in the Andean Area", <em>American Antiquity</em> 10(3), 1945 (fechas de las campañas incas).</li>
+        <li>A. Tabarev y otros, <em>Radiocarbon</em> 58(2), 2016, sobre las fechas de Las Vegas y Valdivia.</li>
+      </ul>
+
+      <h2 id="mapa">Ubicaciones y tiempos</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Más de diez mil años de ocupación</td><td>La cultura Las Vegas, en la península de Santa Elena, va de unos 10.800 a 6.600 años antes del presente (Tabarev y otros, 2016).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Real Alto</td><td>2°21′55″ S, 80°39′13″ O, valle de Chanduy.</td><td><span class="tag ok">Fuente</span> coordenadas; <span class="tag est">Estimación</span> orientación del plano</td></tr>
+        <tr><td>La Tolita</td><td>La isla va de 1°05′ a 1°12′ N y de 79°01′ a 79°05′ O, en el delta del río Santiago.</td><td><span class="tag est">Estimación</span> el modelo está cerca de la orilla este de la isla</td></tr>
+        <tr><td>Escena de las balsas</td><td>Salango, sur de Manabí.</td><td><span class="tag est">Estimación</span> mar abierto al noroeste de la isla Salango</td></tr>
+        <tr><td>Cochasquí</td><td>00°03′24″ N, 78°18′37″ O, a unos 3.040 m.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Pilaloma</td><td>En una loma junto al promontorio de El Castillo de Ingapirca.</td><td><span class="tag est">Estimación</span> unos 150 m al sur del Castillo</td></tr>
+        <tr><td>Nombres de las culturas</td><td>Los ponen los arqueólogos por sitios o estilos (Valdivia, Machalilla, Chorrera, Bahía, Jama-Coaque, Guangala, La Tolita). Cañaris, caranquis y manteños (Manta) sí aparecen en documentos del siglo XVI.</td><td>—</td></tr>
+      </table>
+
+      <h2 id="realalto">Real Alto, hacia 2500 a. C.</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Tamaño</td><td>Unas 12,4 ha en la fase Valdivia 3, su mayor extensión.</td><td><span class="tag ok">Fuente</span> unos 400 × 310 m</td></tr>
+        <tr><td>Casas</td><td>80 a 100 casas elípticas de unos 12 × 8 m, en una banda alrededor de una plaza rectangular (Lathrap, Marcos y Zeidler; The Met).</td><td><span class="tag ok">Fuente</span> 92 casas</td></tr>
+        <tr><td>Paredes y techo</td><td>Se conocen por las huellas de postes. Las reconstrucciones de los excavadores muestran techos altos de paja.</td><td><span class="tag est">Estimación</span> bahareque de 2 m y techo de paja de unos 4,5 m</td></tr>
+        <tr><td>Montículos</td><td>Dos montículos frente a frente en la plaza: la "Charnel House" (enterramientos) y, al este, la "Fiesta House" (restos de banquetes).</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> tamaño, altura (2,2 m), escalones y edificios encima</td></tr>
+        <tr><td>Población</td><td>Unas 1.000 a 1.250 personas según las estimaciones.</td><td><span class="tag est">Estimación</span> 520 figuras en pantalla</td></tr>
+        <tr><td>Cultivos</td><td>Maíz y otras plantas (Pearsall).</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> dónde estaban los campos</td></tr>
+        <tr><td>Vegetación</td><td>Bosque seco de la costa.</td><td><span class="tag est">Estimación</span> árboles bajos, ceibos y matorral</td></tr>
+        <tr><td>Ropa</td><td>No se conserva. Las figurillas muestran mujeres con peinados elaborados y poca o ninguna ropa. Se tejía algodón.</td><td><span class="tag est">Estimación</span> taparrabos y faldas de algodón</td></tr>
+        <tr><td>Figurillas y ollas</td><td>Cerámica y figurillas de barro, características de Valdivia.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> dónde y cuántas</td></tr>
+        <tr><td>La reunión en la plaza</td><td>Hay restos de banquetes; nada sobre cómo eran.</td><td><span class="tag no">Desconocido</span> la escena es una ilustración</td></tr>
+      </table>
+
+      <h2 id="tolita">La Tolita, hacia 200 a. C. – 400 d. C.</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Tolas</td><td>Muchas tolas que forman una plaza en U; centro ceremonial y necrópolis regional (Valdez, 1987; Ugalde, 2009).</td><td><span class="tag ok">Fuente</span> plaza en U; <span class="tag est">Estimación</span> 20 tolas de 2,5 a 8 m de alto</td></tr>
+        <tr><td>Población</td><td>Unas 5.000 personas en el periodo tardío, 90–400 d. C. (Scott, 2011, citado de segunda mano).</td><td><span class="tag est">Estimación</span> unas 490 figuras</td></tr>
+        <tr><td>Abandono</td><td>Hacia 400 d. C., por causas desconocidas.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Calzadas</td><td>Calzadas elevadas, probablemente para moverse en las inundaciones (Valdez, 2008).</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> su recorrido</td></tr>
+        <tr><td>Orfebrería</td><td>Oro, tumbaga y platino. El platino se trabajaba sin fundirlo: granos de platino con oro, calentados hasta formar una masa (sinterización); también láminas y enchapados de platino sobre oro (Scott y Bray, 1980; Scott, 2011).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Origen del platino</td><td>Granos aluviales en los ríos de la región.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> la gente lavando arena en la escena</td></tr>
+        <tr><td>Taller</td><td>No hay descripción de un taller.</td><td><span class="tag est">Estimación</span> cobertizo con fogón y piezas de oro</td></tr>
+        <tr><td>Viviendas</td><td>No descritas en las fuentes consultadas.</td><td><span class="tag est">Estimación</span> casas de madera sobre postes, con techo de paja</td></tr>
+        <tr><td>Saqueo</td><td>Los huaqueros saquearon las tumbas y fundieron gran parte del oro.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Paisaje</td><td>Delta con manglares.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> bosque y palmas nativas, canoas</td></tr>
+      </table>
+
+      <h2 id="mantenos">Los manteños y la balsa de 1526</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Fechas</td><td>Periodo manteño, hacia 800–1532 d. C. (algunos autores lo empiezan hacia 600–700).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Spondylus</td><td>La zona de Salango fue el centro del trabajo de Spondylus: en Río Chico, un taller de 50 × 20 m junto a la playa donde se quitaba el borde rojo de las conchas; Salango hacía cuentas y adornos (Expedition, 2004). Muy buscado en los Andes y el Perú.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> balsas fondeadas con buzos</td></tr>
+        <tr><td>Tamaño de la balsa</td><td>Unos 30 toneles de carga (Sámano-Xerez).</td><td><span class="tag est">Estimación</span> unos 11 × 5 m</td></tr>
+        <tr><td>Troncos</td><td>Quilla de cañas gruesas como postes atadas con henequén (Sámano-Xerez). Zárate (1555): la balsa tiene forma de mano, con los troncos del medio más largos.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> nueve troncos</td></tr>
+        <tr><td>Velas y mástiles</td><td>Mástiles de buena madera, velas de algodón "del mismo talle" que las de los navíos españoles, buena jarcia de henequén (Sámano-Xerez). Las fuentes tempranas hablan de velas triangulares.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> forma del aparejo</td></tr>
+        <tr><td>Anclas</td><td>Piedras como muelas de barbero.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Gente</td><td>Unas 20 personas; 11 se echaron al agua. Ruiz se quedó con tres como intérpretes y dejó al resto en tierra.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Carga</td><td>Piezas de plata y oro, coronas, diademas, cintos, pinzas y cascabeles; tejidos de lana y algodón; todo para cambiar por conchas.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> fardos y vasijas</td></tr>
+        <tr><td>Lugar del encuentro</td><td>No se da con precisión.</td><td><span class="tag no">Desconocido</span> la escena usa el mismo mar de Salango</td></tr>
+        <tr><td>El navío de Ruiz</td><td>No descrito.</td><td><span class="tag est">Estimación</span> navío pequeño de unos 20 m</td></tr>
+        <tr><td>Ropa de los manteños</td><td>No descrita en esta relación.</td><td><span class="tag est">Estimación</span> taparrabos y camisas de algodón</td></tr>
+      </table>
+
+      <h2 id="cochasqui">Cochasquí, hacia 1250–1550</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Pirámides</td><td>15 pirámides truncadas; 9 con rampa (Oberem).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Rampas</td><td>Llegan a la plataforma por el medio del lado sur.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> ancho de 9 m</td></tr>
+        <tr><td>La pirámide mayor</td><td>Plataforma de 80 × 90 m, unos 20 m de alto, rampa de más de 200 m.</td><td><span class="tag ok">Fuente</span> rampa de 210 m</td></tr>
+        <tr><td>Pirámide E</td><td>Plataforma de 50 × 30 m, hasta 11 m de alto, rampa de 67 m.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Las demás</td><td>Sin medidas en las fuentes consultadas.</td><td><span class="tag est">Estimación</span> 4 a 14 m de alto</td></tr>
+        <tr><td>Revestimiento</td><td>Bloques de cangahua.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> inclinación de las caras</td></tr>
+        <tr><td>Ubicación de cada pirámide</td><td>No la tomamos de un plano.</td><td><span class="tag est">Estimación</span></td></tr>
+        <tr><td>Edificios en la cima</td><td>De planta circular; interpretados como templos y reconstruidos por Wurster.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> tamaño y techo</td></tr>
+        <tr><td>Montículos funerarios</td><td>15 visibles en el terreno y otros 15 solo en fotos aéreas (Oberem). Otras fuentes hablan de 21.</td><td><span class="tag ok">Fuente</span> 15; <span class="tag est">Estimación</span> ubicación al sur</td></tr>
+        <tr><td>Fechas</td><td>Primera ocupación hacia 950 d. C.; pirámides y montículos desde hacia 1250 (Cochasquí II), hasta la llegada inca.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Casas, campos y gente</td><td>No descritos para este sitio.</td><td><span class="tag est">Estimación</span> casas redondas de paja, túnicas y mantas</td></tr>
+        <tr><td>Procesión por la rampa</td><td>—</td><td><span class="tag no">Desconocido</span> ilustración</td></tr>
+      </table>
+
+      <h2 id="velasco">El "Reino de Quito" y los shyris</h2>
+      <p class="warn">
+        El Reino de Quito y la dinastía de los shyris (o scyris) vienen de un solo autor, el jesuita Juan de
+        Velasco, que escribió en 1789 desde el exilio en Italia, más de 250 años después de la conquista.
+        Ningún cronista del siglo XVI los menciona y la arqueología no ha encontrado nada que los
+        respalde. Por eso no aparecen en este capítulo como historia.
+      </p>
+      <ul>
+        <li>Federico González Suárez ya tuvo reparos. Jacinto Jijón y Caamaño, arqueólogo, publicó en 1918 un examen crítico y concluyó que el relato era una fábula.</li>
+        <li>Los documentos del siglo XVI y la arqueología muestran en la sierra norte muchos señoríos (llactacuna) con sus propios señores, aliados o rivales entre sí, no un reino unificado (Salomon, 1986).</li>
+        <li>Hoy la obra de Velasco se valora como literatura y como fuente de leyendas, no como historia de esa época.</li>
+      </ul>
+
+      <h2 id="pilaloma">Pilaloma, Ingapirca, hacia 1000–1400</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Fechas</td><td>Fechas de radiocarbono de Pilaloma y La Condamine entre 1000 y 1400 d. C., anteriores a la conquista inca; cerámica cañari (Cashaloma).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>El conjunto</td><td>Grupo de habitaciones alrededor de un patio rectangular, en una loma junto al promontorio de roca de El Castillo (Fresco y Cobo).</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> tamaño del patio (24 × 18 m), número y forma de los cuartos</td></tr>
+        <tr><td>Muros y techos</td><td>No descritos en las fuentes consultadas.</td><td><span class="tag est">Estimación</span> piedra de campo con barro, techo de paja</td></tr>
+        <tr><td>La tumba</td><td>Pozo de sección oval, 3,6 × 2,5 m, cubierto con una capa de grandes cantos rodados; entre 0,60 y 2,30 m de profundidad; un nicho al fondo.</td><td><span class="tag ok">Fuente</span> la capa de cantos a la vista</td></tr>
+        <tr><td>Los enterrados</td><td>11 personas en posición fetal, envueltas en fardos, en semicírculo. La principal, una mujer adulta con muchos adornos; la mayoría de las identificadas, mujeres (Varela, 1977, citado por Fresco y Cobo).</td><td><span class="tag ok">Fuente</span>; no se muestran</td></tr>
+        <tr><td>Interpretación</td><td>Fresco y Cobo proponen que era una sacerdotisa.</td><td>Hipótesis</td></tr>
+        <tr><td>Huanca y mesa</td><td>Una gran piedra parada al borde del círculo de piedras, con caras alisadas, traída de otro lugar; a su pie, un bloque casi cúbico con la cara superior gastada y hundida.</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> altura (unos 1,8 m)</td></tr>
+        <tr><td>Aspecto de los cañaris</td><td>Cabello muy largo y corona de varillas finas (Cieza, escrito hacia 1550, después de la conquista).</td><td><span class="tag ok">Fuente</span> para el siglo XVI; <span class="tag est">Estimación</span> para antes</td></tr>
+        <tr><td>Reunión junto a la tumba</td><td>—</td><td><span class="tag no">Desconocido</span> ilustración</td></tr>
+      </table>
+
+      <h2 id="incas">La llegada de los incas</h2>
+      <ul>
+        <li>La conquista de los cañaris por Túpac Yupanqui se fecha hacia 1460–1470 con la cronología de Rowe (1945), basada en Cabello Valboa. Las fechas son aproximadas y se discuten.</li>
+        <li>La ruta del mapa sigue a grandes rasgos el camino de la sierra; no es exacta.</li>
+      </ul>
+
+      <h2>Lo que todavía falta verificar</h2>
+      <ul class="muted">
+        <li>Leer completa la Relación Sámano-Xerez en el original.</li>
+        <li>El plano de Real Alto (orientación, tamaño de los montículos) en Marcos, 1988.</li>
+        <li>El plano de Cochasquí con la posición de cada pirámide (Oberem, 1981).</li>
+        <li>Número y medidas de las tolas de La Tolita en Valdez, 1987.</li>
+        <li>Medidas de la huanca y del patio de Pilaloma en Alcina Franch, 1978.</li>
+      </ul>
+      <p class="muted">
+        El relieve y las imágenes del mapa se cargan en vivo de servicios públicos (Mapzen Terrain Tiles
+        y Sentinel-2 cloudless de EOX). Este sitio no guarda datos.
+      </p>
+    </main>
+  </body>
+</html>

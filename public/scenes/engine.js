@@ -20,6 +20,8 @@ export class SiteLayer {
   onAdd(map, gl) {
     this.map = map;
     this.camera = new THREE.Camera();
+    // The view is set by hand every frame (see render), so three must not recompute it.
+    this.camera.matrixWorldAutoUpdate = false;
     this.scene = new THREE.Scene();
     this.root = new THREE.Group();
     this.scene.add(this.root);
@@ -84,7 +86,22 @@ export class SiteLayer {
       .makeTranslation(mc.x, mc.y, mc.z)
       .scale(new THREE.Vector3(s, -s, s))
       .multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(1, 0, 0), Math.PI / 2));
-    this.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
+    // MapLibre gives one combined matrix. Split it into a view at the real eye position plus a
+    // projection, so lighting and specular highlights are computed from where the viewer is
+    // (otherwise three assumes the eye sits at the scene origin and paints bright streaks there).
+    const M = new THREE.Matrix4().fromArray(matrix).multiply(l);
+    const e = new THREE.Vector4(0, 0, 1, 0).applyMatrix4(M.clone().invert());
+    if (Math.abs(e.w) > 1e-12) {
+      const eye = new THREE.Vector3(e.x / e.w, e.y / e.w, e.z / e.w);
+      this.camera.matrixWorld.makeTranslation(eye.x, eye.y, eye.z);
+      this.camera.matrixWorldInverse.makeTranslation(-eye.x, -eye.y, -eye.z);
+      this.camera.projectionMatrix = M.multiply(new THREE.Matrix4().makeTranslation(eye.x, eye.y, eye.z));
+    } else {
+      this.camera.matrixWorld.identity();
+      this.camera.matrixWorldInverse.identity();
+      this.camera.projectionMatrix = M;
+    }
+    this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
 
     this.renderer.resetState();
     this.renderer.render(this.scene, this.camera);

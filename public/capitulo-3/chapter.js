@@ -2,6 +2,8 @@ import { runStory, off } from "/story.js?v=1";
 import { cajamarcaLayer, ORIGIN as CAJAMARCA } from "@scenes/cajamarca";
 import { quitoLayer, ORIGIN as QUITO } from "@scenes/quito";
 import { tiocajasLayer, ORIGIN as TIOCAJAS } from "@scenes/tiocajas";
+import { alvaradoLayer, ORIGIN as ALVARADO } from "@scenes/ch3-alvarado";
+import { tumbesCoastLayer, tumbesTownLayer, ORIGIN_COAST as TUMBES_COAST, ORIGIN_TOWN as TUMBES_TOWN } from "@scenes/ch3-tumbes";
 
 // Chapter 3: La caída de Quito, 1527–1535. Data for the shared story runtime (/story.js).
 // Coordinates are [lng, lat]. Routes are approximate, drawn along the Qhapaq Ñan.
@@ -61,22 +63,31 @@ const STEPS = {
   qhapaq: { cam: { center: [-76.8, -6.6], zoom: 4.9, pitch: 55, bearing: -15 }, year: "1500", places: ["cusco", "cajamarca", "tomebamba", "quito", "yahuarcocha"], routes: ["qhapaq"] },
   huaynacapac: { cam: { center: [-78.75, -1.6], zoom: 7.2, pitch: 65, bearing: -20 }, year: "1527", places: ["tomebamba", "ingapirca", "quito", "chimborazo"], routes: ["qhapaq"] },
   civilwar: { cam: { center: [-76.2, -7.2], zoom: 4.8, pitch: 50, bearing: 20 }, year: "1532", places: ["quito", "tomebamba", "cajamarca", "huamachuco", "cusco"], routes: ["qhapaq", "generals"] },
-  pizarro: { cam: { center: [-79.6, -5.4], zoom: 6.6, pitch: 60, bearing: 10 }, year: "1532", places: ["tumbes", "sanMiguel", "cajamarca"], routes: ["qhapaq", "pizarro"] },
+  // Tumbes (scenes/ch3-tumbes.js): the camera is over the sea, looking east-south-east at the beach.
+  pizarro: { cam: { center: off(TUMBES_COAST, -100, -40), zoom: 18.2, pitch: 68, bearing: 112 }, year: "1532", places: [], routes: [], site: "tumbesCoast", scene: "landing" },
+  // The ruined town; the camera is north of it over the river plain, looking toward the hills.
+  tumbes: { cam: { center: off(TUMBES_TOWN, 20, 10), zoom: 18.4, pitch: 64, bearing: 190 }, year: "1532", places: [], routes: [], site: "tumbesTown", scene: "ruins" },
+  piura: { cam: { center: [-79.6, -5.4], zoom: 6.6, pitch: 60, bearing: 10 }, year: "1532", places: ["tumbes", "sanMiguel", "cajamarca"], routes: ["qhapaq", "pizarro"] },
   "caj-arrive": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.4, pitch: 62, bearing: -80 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "empty", sky: "day" },
   "caj-approach": { cam: { center: off(CAJAMARCA, 200, 30), zoom: 16.6, pitch: 70, bearing: -100 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "approach", sky: "day" },
   "caj-enter": { cam: { center: off(CAJAMARCA, 30, 20), zoom: 17, pitch: 68, bearing: -70 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "enter", sky: "dusk" },
   "caj-valverde": { cam: { center: off(CAJAMARCA, 12, 10), zoom: 19.6, pitch: 74, bearing: -85 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "valverde", sky: "dusk" },
   "caj-attack": { cam: { center: off(CAJAMARCA, 10, -10), zoom: 17.3, pitch: 64, bearing: -50 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "attack", sky: "dusk" },
   "caj-after": { cam: { center: off(CAJAMARCA, 0, 0), zoom: 16.8, pitch: 60, bearing: -110 }, year: "1532", places: [], routes: [], site: "cajamarca", scene: "after", sky: "night" },
-  ransom: { cam: { center: P.cajamarca, zoom: 9, pitch: 60, bearing: -30 }, year: "1533", places: ["cajamarca"], routes: ["qhapaq"] },
+  // The ransom room, behind the west hall (scenes/ch3-rescate.js). Camera over the town to the
+  // west-northwest, looking toward the plaza.
+  ransom: { cam: { center: off(CAJAMARCA, -96.8, -66.8), zoom: 21.1, pitch: 62, bearing: 142 }, year: "1533", places: [], routes: [], site: "cajamarca", scene: "ransom", sky: "day" },
   ruminahui: { cam: { center: [-78.9, -3.8], zoom: 5.9, pitch: 60, bearing: -10 }, year: "1533", places: ["cajamarca", "tomebamba", "quito", "llanganates"], routes: ["qhapaq", "ruminahui"] },
   benalcazar: { cam: { center: [-79.4, -3.3], zoom: 6.6, pitch: 62, bearing: 15 }, year: "1534", places: ["sanMiguel", "tomebamba", "ingapirca", "tiocajas"], routes: ["qhapaq", "benalcazar"] },
   "tio-lines": { cam: { center: off(TIOCAJAS, 40, 0), zoom: 16.7, pitch: 66, bearing: -15 }, year: "1534", places: [], routes: [], site: "tiocajas", scene: "lines" },
   "tio-battle": { cam: { center: off(TIOCAJAS, 80, -10), zoom: 17.4, pitch: 64, bearing: -35 }, year: "1534", places: [], routes: [], site: "tiocajas", scene: "battle" },
-  alvarado: { cam: { center: [-79.2, -1.35], zoom: 7.6, pitch: 66, bearing: 70 }, year: "1534", places: ["puertoViejo", "chimborazo", "colta", "tiocajas"], routes: ["benalcazar", "alvarado"] },
+  // The snowy pass (scenes/ch3-alvarado.js): camera to the west, over the lower slope, looking up
+  // toward Chimborazo.
+  alvarado: { cam: { center: off(ALVARADO, 20, 0), zoom: 19.2, pitch: 68, bearing: 80 }, year: "1534", places: [], routes: [], site: "alvarado", scene: "pass" },
   "quito-burn": { cam: { center: off(QUITO, 100, 0), zoom: 16.2, pitch: 66, bearing: -90 }, year: "1534", places: [], routes: [], site: "quito", scene: "burning", sky: "dusk" },
   "quito-arrive": { cam: { center: off(QUITO, 120, 250), zoom: 16.4, pitch: 64, bearing: -30 }, year: "1534", places: [], routes: [], site: "quito", scene: "arrive" },
-  end: { cam: { center: [-78.45, -0.75], zoom: 8.2, pitch: 65, bearing: 10 }, year: "1535", places: ["quito", "llanganates"],routes: ["qhapaq"] },
+  // Quito, June 1535 (scenes/quito.js "end"): the prisoners are led into the old plaza.
+  end: { cam: { center: off(QUITO, -8, -12), zoom: 19.3, pitch: 64, bearing: -25 }, year: "1535", places: [], routes: [], site: "quito", scene: "end" },
   why: { cam: { center: [-78.4, -1.6], zoom: 6.2, pitch: 45, bearing: 0 }, year: "", places: ["quito", "tomebamba", "cajamarca"], routes: ["qhapaq", "pizarro", "ruminahui", "benalcazar", "benalcazar2", "alvarado"] },
   outro: { cam: { center: [-78.4, -1.6], zoom: 5.8, pitch: 30, bearing: 0 }, year: "", places: [], routes: [] },
 };
@@ -87,7 +98,7 @@ runStory({
   places: PLACES,
   routes: ROUTES,
   steps: STEPS,
-  sites: { cajamarca: cajamarcaLayer(), quito: quitoLayer(), tiocajas: tiocajasLayer() },
+  sites: { cajamarca: cajamarcaLayer(), quito: quitoLayer(), tiocajas: tiocajasLayer(), tumbesCoast: tumbesCoastLayer(), tumbesTown: tumbesTownLayer(), alvarado: alvaradoLayer() },
   legend: [
     ["#ffd100", "Ejércitos incas"],
     ["#ff5a4e", "Españoles"],

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Fuentes · La Gran Colombia y la República · Historia del Ecuador en 3D</title>
+    <meta name="description" content="Los documentos y estudios detrás de la reconstrucción en 3D, y qué partes del modelo son estimaciones." />
+    <meta name="theme-color" content="#0b2545" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --ink: #0b2545;
+        --muted: #5a6b85;
+        --line: #dde3ee;
+        --brand: #034ea2;
+        --bg: #f4f6fa;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      body::before {
+        content: "";
+        display: block;
+        height: 8px;
+        background: linear-gradient(#ffd100 0 50%, #034ea2 50% 75%, #d52b1e 75%);
+      }
+      main { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+      h1, h2 { font-family: "Fraunces", Georgia, serif; line-height: 1.2; }
+      h1 { font-size: 36px; margin: 8px 0 12px; }
+      h2 { font-size: 24px; margin: 40px 0 10px; }
+      a { color: var(--brand); }
+      .back { font-size: 14px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+      th, td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+      th { color: var(--muted); font-weight: 600; }
+      .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+      .ok { background: #e3f3e8; color: #1d6b3a; }
+      .est { background: #fff4c2; color: #6b5200; }
+      .no { background: #fde6e4; color: #8e2018; }
+      ul { padding-left: 20px; }
+      li { margin-bottom: 6px; }
+      .muted { color: var(--muted); font-size: 14px; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) { --ink: #e6edf8; --muted: #9fb0c8; --line: #2a3a55; --brand: #7fb2ff; --bg: #0b1626; }
+      }
+    </style>
+  </head>
+      <p class="back"><a href="/capitulo-6/">← Volver al capítulo 6</a></p>
+      <h1>Fuentes y decisiones del modelo</h1>
+      <p>
+        Este capítulo cubre 1822–1830. Para esta época hay documentos oficiales (leyes, actas, la
+        constitución) y partes militares, pero casi nada describe cómo se veían las calles o los uniformes
+        en un día concreto. Las escenas en 3D siguen lo que dicen las fuentes; lo demás es estimación y aquí
+        se marca.
+      </p>
+      <p>
+        <span class="tag ok">Fuente</span> lo dice un documento o un estudio citado.
+        <span class="tag est">Estimación</span> no está en las fuentes; es una suposición razonable.
+        <span class="tag no">Desconocido</span> nadie lo registró, o no lo encontramos.
+      </p>
+
+      <h2>Documentos de la época</h2>
+      <ul>
+        <li>
+          <em>Constitución del Estado del Ecuador</em>, Riobamba, 23 de septiembre de 1830. Texto en
+          <a href="https://pdba.georgetown.edu/Constitutions/Ecuador/ecuador30.html">Political Database of the Americas (Georgetown)</a>;
+          edición digital en <a href="https://repositorio.flacsoandes.edu.ec/items/10a24dce-1fb3-4952-b4a2-49f07a442c92/full">FLACSO Andes</a>.
+          Leímos los artículos 1, 2, 8, 12, 34 y 68.
+        </li>
+        <li>
+          Ley de división territorial de Colombia, 25 de junio de 1824.
+          <a href="https://es.wikisource.org/wiki/Ley_del_25_de_junio_de_1824_(Gran_Colombia)">Wikisource</a>.
+        </li>
+        <li>
+          Acta de Quito del 13 de mayo de 1830, citada en "La Constituyente de Riobamba y el nacimiento legal
+          del Ecuador", <a href="https://derechoecuador.com/la-constituyente-de-riobamba-y-el-nacimiento-legal-del-ecuador/">Derecho Ecuador</a>,
+          y en <a href="https://www.elcomercio.com/opinion/distrito-del-sur/">El Comercio, "El Distrito del Sur"</a>.
+        </li>
+        <li>
+          Parte de Sucre sobre Tarqui (3.800 infantes y 600 jinetes), citado por Chiriboga (1928) en
+          <a href="https://es.wikipedia.org/wiki/Batalla_del_Portete_de_Tarqui">Wikipedia, "Batalla del Portete de Tarqui"</a>.
+          No lo leímos directamente.
+        </li>
+        <li>
+          Informe de José Gabriel Pérez, secretario de Bolívar, sobre la entrevista de Guayaquil (julio de
+          1822), y la carta atribuida a San Martín publicada por Gabriel Lafond (1844). Citados de segunda
+          mano; no los leímos directamente.
+        </li>
+      </ul>
+
+      <h2>Estudios y obras de referencia</h2>
+      <ul>
+        <li><a href="https://es.wikipedia.org/wiki/Batalla_del_Portete_de_Tarqui">Wikipedia, "Batalla del Portete de Tarqui"</a>, que cita a Baralt y Díaz (1841), Montenegro (1834), Chiriboga (1928), Basadre (2005), Dellepiane (1977) y Tucker (2009).</li>
+        <li><a href="https://en.wikipedia.org/wiki/Battle_of_Tarqui">Wikipedia, "Battle of Tarqui"</a> (fechas de la invasión, Guayaquil, el convenio de Girón).</li>
+        <li><a href="https://es.wikipedia.org/wiki/Entrevista_de_Guayaquil">Wikipedia, "Entrevista de Guayaquil"</a>; <a href="https://www.britannica.com/event/Guayaquil-Conference">Britannica, "Guayaquil Conference"</a>; <a href="https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/guayaquil-conference-1822">Encyclopedia.com</a>.</li>
+        <li>Armando Martínez Garnica, hallazgo de la carta de Pérez en el Archivo Nacional del Ecuador, entrevista en <a href="https://www.eluniverso.com/noticias/2013/07/28/nota/1214101/armando-martinez-historia-se-va-reinterpretando-cada-generacion">El Universo, 2013</a>.</li>
+        <li><a href="https://www.aporrea.org/actualidad/a104328.html">Aporrea, "Bolívar y Manuela"</a>, sobre la noche del 16 de junio de 1822 y la leyenda de la corona.</li>
+        <li>Heather Hennes, sobre los "diarios perdidos" de Manuela Sáenz, <a href="https://revistas.uasb.edu.ec/index.php/kipus/article/download/928/844/3117"><em>Kipus</em> (UASB), 2009</a>.</li>
+        <li><a href="https://www.bloomberglinea.com/2022/05/23/200-anos-de-la-batalla-de-pichincha-que-definio-el-destino-del-ecuador-y-la-region/">Bloomberg Línea, "200 años de la Batalla de Pichincha"</a>, 2022.</li>
+        <li><a href="https://en.wikipedia.org/wiki/Ecuadorian_War_of_Independence">Wikipedia, "Ecuadorian War of Independence"</a> (Pasto, 8 de junio de 1822).</li>
+        <li>Santiago Cabrera Hanna, sobre la incorporación del Distrito del Sur y el pronunciamiento de Quito del 29 de mayo de 1822, <a href="https://www.redalyc.org/journal/1271/127157707003/127157707003.pdf">Procesos (UASB), en Redalyc</a>; estudios sobre las contribuciones y la sublevación de Guayaquil de 1827 en <a href="https://dialnet.unirioja.es/descarga/articulo/7507760.pdf">Dialnet</a>.</li>
+        <li><a href="https://en.wikipedia.org/wiki/Subdivisions_of_Gran_Colombia">Wikipedia, "Subdivisions of Gran Colombia"</a> (provincias de cada departamento del Sur).</li>
+        <li><a href="https://es.wikipedia.org/wiki/Asesinato_de_Antonio_Jos%C3%A9_de_Sucre">Wikipedia, "Asesinato de Antonio José de Sucre"</a>.</li>
+        <li><a href="https://en.wikipedia.org/wiki/1830_Constitution_of_Ecuador">Wikipedia, "1830 Constitution of Ecuador"</a> (20 diputados, convocatoria para el 10 de agosto).</li>
+        <li><a href="https://www.eltelegrafo.com.ec/noticias/guayaquil-bicentenario/210/la-arquitectura-de-guayaquil-a-proposito-del-bicentenario-de-independencia">El Telégrafo, "La arquitectura de Guayaquil a propósito del bicentenario"</a>; <a href="https://www.eluniverso.com/noticias/informes/casas-patrimoniales-antiguas-guayaquil-ecuador-nota/">El Universo, casas patrimoniales de Guayaquil</a>.</li>
+        <li><a href="https://www.britannica.com/place/Riobamba">Britannica, "Riobamba"</a>; R. Ortiz, sobre el traslado de Riobamba tras el terremoto de 1797, <a href="https://repositorio.flacsoandes.edu.ec/bitstream/10469/22136/22/LFLACSO-20-Ortiz.pdf">FLACSO Andes</a>.</li>
+        <li>Calles de Quito, Riobamba y Guayaquil y el sitio de El Portete: <a href="https://www.openstreetmap.org/">OpenStreetMap</a>. Relieve: Mapzen Terrain Tiles.</li>
+      </ul>
+
+      <h2 id="quito">Quito, 16 de junio de 1822</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Fecha y origen</td><td>Bolívar llegó el 16 de junio, desde Pasto, donde aceptó la capitulación el 8 de junio.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Calle de entrada</td><td>No la encontramos registrada.</td><td><span class="tag est">Estimación</span> la actual calle Venezuela, desde el norte</td></tr>
+        <tr><td>Tamaño de la columna</td><td>Un artículo de Bloomberg Línea (2022) dice que entró "a la cabeza de tres mil soldados"; no encontramos una fuente primaria.</td><td><span class="tag est">Estimación</span> 24 oficiales a caballo, 90 lanceros, 420 infantes</td></tr>
+        <tr><td>Trazado de calles</td><td>El damero colonial sigue en uso; lo medimos sobre las calles actuales (rumbo de unos 40°).</td><td><span class="tag ok">Fuente</span> orientación; <span class="tag est">Estimación</span> manzanas de ~100 × 80 m y calles de 9 m</td></tr>
+        <tr><td>Plaza Grande, Catedral, La Compañía, la Universidad, San Francisco</td><td>Están donde están hoy.</td><td><span class="tag ok">Fuente</span> ubicación; <span class="tag est">Estimación</span> forma de los edificios en 1822</td></tr>
+        <tr><td>Casas</td><td>No hay una descripción casa por casa.</td><td><span class="tag est">Estimación</span> casas encaladas de uno y dos pisos, techo de teja, balcones de madera; patios y huertas dentro de las manzanas</td></tr>
+        <tr><td>Extensión de la ciudad</td><td>No medida en nuestras fuentes.</td><td><span class="tag est">Estimación</span> unos 1,6 km de norte a sur y 1 km de este a oeste</td></tr>
+        <tr><td>Público</td><td>No hay cifras.</td><td><span class="tag est">Estimación</span> ~1.700 personas; ponchos y sombreros de fieltro, levitas y sombreros de copa, mujeres con chal</td></tr>
+        <tr><td>Uniformes</td><td>No descritos para ese día.</td><td><span class="tag est">Estimación</span> casaca azul oscuro, pantalón claro, chacó; lanceros con casaca roja</td></tr>
+        <tr><td>Banderas</td><td>La bandera de Colombia de 1821: amarillo, azul y rojo.</td><td><span class="tag ok">Fuente</span> colores; <span class="tag est">Estimación</span> quién las lleva; sin escudo</td></tr>
+      </table>
+
+      <h2 id="manuela">Manuela Sáenz y la noche del 16 de junio</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Recepción o baile</td><td>Hubo una recepción de gala esa noche; es el momento más probable del primer encuentro (Aporrea).</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>La corona desde el balcón</td><td>Sin prueba documental; las versiones cambian (rosas o laureles, el pecho o el hombro). Viene sobre todo de los "diarios" atribuidos a Manuela, de autenticidad discutida (Hennes, 2009).</td><td>No se muestra</td></tr>
+        <tr><td>Casa del baile</td><td>No la encontramos.</td><td><span class="tag no">Desconocido</span>; el modelo ilumina la plaza con faroles</td></tr>
+        <tr><td>Invitados</td><td>No hay cifras.</td><td><span class="tag est">Estimación</span> unas 40 personas cruzando la plaza</td></tr>
+      </table>
+
+      <h2 id="guayaquil">Guayaquil, julio de 1822</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Llegada de Bolívar</td><td>11 de julio, con unos 2.000 hombres; desconoció al gobierno local.</td><td><span class="tag ok">Fuente</span>; 660 figuras de soldado (cada una, unas tres personas)</td></tr>
+        <tr><td>La ciudad</td><td>Edificación tradicional de madera, de una o dos plantas; plantas altas con balcones y galerías sobre la vereda, formando soportales (El Telégrafo; El Universo). El incendio de 1896 destruyó entre la mitad y el 70 % de la ciudad, según la fuente.</td><td><span class="tag ok">Fuente</span> tipo de casa; <span class="tag est">Estimación</span> calles, tamaños, colores, techos de teja y extensión</td></tr>
+        <tr><td>Orilla del río</td><td>No medida para 1822. El malecón actual está en parte sobre relleno.</td><td><span class="tag est">Estimación</span> cerca de la orilla actual, a la altura de La Rotonda</td></tr>
+        <tr><td>Muelle</td><td>No descrito.</td><td><span class="tag est">Estimación</span> un muelle de madera sobre pilotes</td></tr>
+        <tr><td>La <em>Macedonia</em></td><td>Goleta (dos palos, velas cangrejas).</td><td><span class="tag ok">Fuente</span> tipo; <span class="tag est">Estimación</span> tamaño (~26 m) y lugar del fondeo</td></tr>
+        <tr><td>Otros barcos</td><td>No descritos.</td><td><span class="tag est">Estimación</span> un bergantín, dos goletas, dos botes</td></tr>
+        <tr><td>Desembarco de San Martín</td><td>9 de la mañana del 26 de julio, con edecanes y escolta. Otra versión: Bolívar subió primero a bordo.</td><td><span class="tag ok">Fuente</span> hora; <span class="tag est">Estimación</span> un bote hasta el muelle, guardia de honor</td></tr>
+      </table>
+
+      <h2 id="entrevista">La entrevista</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Fechas</td><td>26 y 27 de julio de 1822, a solas y sin testigos.</td><td><span class="tag ok">Fuente</span> puertas cerradas, centinelas y edecanes afuera</td></tr>
+        <tr><td>Qué se habló</td><td>No hubo actas. Informe de J. G. Pérez; carta atribuida a San Martín (Lafond, 1844), discutida. Diferencias sobre la forma de gobierno (república o monarquía constitucional) y sobre la guerra en el Perú.</td><td>Solo en el texto</td></tr>
+        <tr><td>La casa</td><td>Discutida.</td><td><span class="tag est">Estimación</span> una casa grande del malecón, donde hoy está La Rotonda</td></tr>
+        <tr><td>Partida</td><td>Noche del 27, durante el banquete y baile; San Martín fue al muelle y zarpó.</td><td><span class="tag ok">Fuente</span>; la escena es de noche</td></tr>
+        <tr><td>Incorporación de Guayaquil</td><td>31 de julio de 1822, asamblea en Guayaquil.</td><td><span class="tag ok">Fuente</span> fecha</td></tr>
+      </table>
+
+      <h2 id="distrito">El Distrito del Sur</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Departamentos (1824)</td><td>Ecuador (Pichincha, Chimborazo, Imbabura), Azuay (Cuenca, Loja, Jaén de Bracamoros y Maynas) y Guayaquil (Guayaquil, Manabí).</td><td><span class="tag ok">Fuente</span> en el texto; el mapa no dibuja límites</td></tr>
+        <tr><td>Rutas</td><td>No trazadas en las fuentes.</td><td><span class="tag est">Estimación</span> Pasto–Quito y Quito–Guayaquil por los caminos principales</td></tr>
+      </table>
+
+      <h2 id="tarqui">Tarqui, 26–28 de febrero de 1829</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Lugar</td><td>El Portete de Tarqui, paso entre el valle de Tarqui y Girón. El templete de la batalla está a ~400 m al suroeste del caserío de El Portete (OpenStreetMap).</td><td><span class="tag ok">Fuente</span> terreno real; <span class="tag est">Estimación</span> líneas exactas</td></tr>
+        <tr><td>Camino Cuenca–Girón</td><td>No trazado en las fuentes.</td><td><span class="tag est">Estimación</span> por el fondo del paso</td></tr>
+        <tr><td>Vanguardia de Plaza</td><td>~900 infantes, sin caballería ni artillería, cortos de munición; ocupó el Portete la noche del 26.</td><td><span class="tag ok">Fuente</span> 450 figuras</td></tr>
+        <tr><td>Ejército de Sucre</td><td>3.800 infantes y 600 jinetes (parte de Sucre); unos 3.600 combatientes en la marcha nocturna; 4.600–5.000 según otros autores.</td><td><span class="tag ok">Fuente</span> ~1.800 figuras de infantería, 100 de caballería (escuadrón Cedeño), 12 oficiales</td></tr>
+        <tr><td>Ejército peruano</td><td>8.000–8.700 según fuentes colombianas; ~4.500 según Basadre y Dellepiane.</td><td><span class="tag ok">Fuente</span> 2.250 figuras (la cifra peruana); la discrepancia se dice en el texto</td></tr>
+        <tr><td>Lluvia y hora</td><td>Salida a las 3 de la tarde, lluvia fuerte, en Tarqui a las 7, marcha a medianoche; combate antes del amanecer; hacia las 7, llega el resto del ejército peruano.</td><td><span class="tag ok">Fuente</span></td></tr>
+        <tr><td>Rifles contra Piedrahíta</td><td>Pelearon entre sí en la oscuridad.</td><td>Solo en el texto</td></tr>
+        <tr><td>El bosque de Flores</td><td>Flores cruzó un bosque con los batallones Caracas y Yaguachi.</td><td><span class="tag est">Estimación</span> bosque en la ladera este; árboles nativos (no eucaliptos, que llegaron décadas después)</td></tr>
+        <tr><td>Húsares de Junín</td><td>Cargaron contra el escuadrón Cedeño, que quedó en 6 o 7 hombres; Nieto mató a Camacaro en duelo de lanza; Necochea herido.</td><td><span class="tag ok">Fuente</span>; <span class="tag no">Desconocido</span> número de húsares, el modelo muestra 120</td></tr>
+        <tr><td>Uniformes</td><td>No descritos en nuestras fuentes.</td><td><span class="tag est">Estimación</span> colombianos con casaca azul oscuro y pantalón blanco; peruanos con casaca azul grisácea y pantalón gris; chacós; banderas para distinguir</td></tr>
+        <tr><td>Bajas</td><td>Colombia: 154 muertos y 206 heridos (Tucker), 562 (Baralt y Díaz), 800 (Dellepiane). Perú: 2.500 (fuentes colombianas), 1.200 (Dellepiane).</td><td>Caídos sin sangre; una parte, no las cifras exactas</td></tr>
+        <tr><td>Convenio de Girón</td><td>28 de febrero de 1829.</td><td>Solo en el texto</td></tr>
+        <tr><td>Inscripción</td><td>"El ejército peruano de ocho mil soldados, que invadió la tierra de sus libertadores, fue vencido por cuatro mil bravos de Colombia…". La Mar protestó.</td><td><span class="tag ok">Fuente</span></td></tr>
+      </table>
+
+      <h2 id="berruecos">Berruecos, 4 de junio de 1830</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Lugar</td><td>La montaña de Berruecos, en el sur de la actual Colombia.</td><td><span class="tag est">Estimación</span> punto aproximado en el mapa</td></tr>
+        <tr><td>Responsables</td><td>Morillo confesó en 1839 que actuó por orden de Obando; fue fusilado en 1842. El proceso contra Obando no concluyó. Obando y Flores se culparon mutuamente.</td><td>Solo en el texto</td></tr>
+      </table>
+
+      <h2 id="asamblea">Quito, 13 de mayo de 1830</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Lugar</td><td>El salón de la Universidad (Universidad de Santo Tomás).</td><td><span class="tag ok">Fuente</span>; la Universidad ocupaba el antiguo colegio jesuita, hoy Centro Cultural Metropolitano</td></tr>
+        <tr><td>Quiénes</td><td>"Corporaciones y padres de familia", convocados por el procurador del Ayuntamiento con la venia de Flores.</td><td><span class="tag est">Estimación</span> ~220 figuras de levita entrando</td></tr>
+        <tr><td>Decisiones</td><td>Estado libre e independiente; mando supremo interino para Flores; nombre "Ecuador"; si en cuatro meses no se reunía la convención, "se reunirá el pueblo".</td><td>Solo en el texto</td></tr>
+        <tr><td>Guardia</td><td>No descrita.</td><td><span class="tag est">Estimación</span> 40 soldados</td></tr>
+      </table>
+
+      <h2 id="riobamba">Riobamba, agosto–septiembre de 1830</h2>
+      <table>
+        <tr><th>Elemento</th><th>Qué dice la fuente</th><th>En el modelo</th></tr>
+        <tr><td>Sitio de la ciudad</td><td>La antigua Riobamba fue destruida por el terremoto del 4 de febrero de 1797; la nueva se trazó en la llanura de Tapi, donde está hoy; el traslado terminó hacia 1799.</td><td><span class="tag ok">Fuente</span> sitio actual; el damero sigue las calles de hoy (rumbo de unos 40°)</td></tr>
+        <tr><td>Tamaño de la ciudad en 1830</td><td>No lo encontramos.</td><td><span class="tag est">Estimación</span> unas 9 × 8 manzanas, con solares vacíos hacia las afueras; casas de adobe encalado y teja</td></tr>
+        <tr><td>Sede del congreso</td><td>Convento de los dominicos, "hoy Colegio Maldonado" (Derecho Ecuador).</td><td><span class="tag ok">Fuente</span>; <span class="tag est">Estimación</span> junto al parque Sucre, forma del convento e iglesia</td></tr>
+        <tr><td>Instalación</td><td>Convocado para el 10 de agosto; instalado el 14 tras una misa, con 20 diputados; presidente José Fernández Salvador.</td><td><span class="tag ok">Fuente</span> 20 diputados</td></tr>
+        <tr><td>Constitución</td><td>Aprobada el 11 de septiembre; firmada el 23 de septiembre "en el Palacio de Gobierno en Riobamba". Arts. 1 y 2: Azuay, Guayas y Quito forman el Estado del Ecuador, confederado con los demás Estados de Colombia. Art. 12: ciudadanía. Art. 68: curas como "tutores y padres naturales de los indígenas".</td><td>Solo en el texto</td></tr>
+        <tr><td>Elección de Flores</td><td>11 de septiembre, 19 de 20 votos; 29 años.</td><td><span class="tag ok">Fuente</span>; Flores no aparece en la escena (no sabemos dónde estaba)</td></tr>
+        <tr><td>Público y guardia</td><td>No descritos.</td><td><span class="tag est">Estimación</span></td></tr>
+      </table>
+
+      <h2>Pendiente</h2>
+      <ul>
+        <li>Leer directamente las <em>Memorias</em> de O'Leary, la correspondencia de Bolívar y el parte de Sucre sobre Tarqui.</li>
+        <li>Pedro Fermín Cevallos, <em>Resumen de la historia del Ecuador</em> (1870), y los volúmenes de Enrique Ayala Mora sobre la época.</li>
+        <li>David Bushnell, <em>The Santander Regime in Gran Colombia</em> (1954), sobre el Distrito del Sur.</li>
+        <li>Planos de Quito y Guayaquil de la primera mitad del siglo XIX, y descripciones de uniformes de los batallones de Tarqui.</li>
+      </ul>
+      <p class="muted">
+        El relieve y las imágenes del mapa se cargan en vivo de servicios públicos (Mapzen Terrain Tiles
+        y Sentinel-2 cloudless de EOX). Este sitio no guarda datos.
+      </p>
+    </main>
+  </body>
+</html>

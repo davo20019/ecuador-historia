@@ -3,7 +3,10 @@
 // (plaza size and orientation, gate positions, door shapes) the model uses a stated estimate.
 import * as THREE from "three";
 import { SiteLayer, canvasTexture, rng, addSun, billboard, faceCamera } from "@scenes/engine";
+import { mergeGeometries as mergeGeos } from "three/addons/utils/BufferGeometryUtils.js";
 import { Crowd, checkerTunic, clothTexture } from "@scenes/figures";
+import { ransomRoom } from "@scenes/ch3-rescate";
+import { adobeTex as adobeTex2, grainTex } from "@scenes/ch3-common";
 
 // Plaza center. The Inca plaza lay roughly where the Plaza de Armas is today.
 export const ORIGIN = [-78.5176, -7.1569];
@@ -76,6 +79,11 @@ function inTriangle([x, z], margin = 0) {
   }
   return true;
 }
+
+// The ransom room (scenes/ch3-rescate.js): its place is not recorded. Xerez says the treasure was kept
+// "in the house where Atabaliba had his guards"; Pedro Pizarro, in the room "where the Marquis was".
+// Estimate: a building in the town behind the west hall, on level ground 58 m out from the plaza side.
+export const RANSOM = { side: 0, t: 0.45, out: 58 };
 
 // ---- Textures -------------------------------------------------------------
 
@@ -338,10 +346,18 @@ function fortress(group, mats) {
   return { group: f, top: [base[0] + nx * F.out, base[1] + nz * F.out], h: F.h };
 }
 
-function townHouses(group, mats, rand) {
+// Gabled thatch roof, unit size (1 wide along x, 1 deep along z, 1 high), with eaves and a ragged edge.
+function gableGeo() {
+  const shape = new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+  g.translate(0, 0, -0.5);
+  return g;
+}
+
+function townHouses(group, mats, rand, clear = () => false) {
   const N = 420;
   const geoW = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const geoR = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0);
+  const geoR = gableGeo();
   const walls = new THREE.InstancedMesh(geoW, mats.adobe, N);
   const roofs = new THREE.InstancedMesh(geoR, mats.thatchHouse, N);
   walls.castShadow = roofs.castShadow = true;
@@ -362,6 +378,7 @@ function townHouses(group, mats, rand) {
     if (inTriangle([x, z], -26)) continue; // keep clear of the plaza and its halls
     if (x > 120 && Math.abs(z - 30) < 12) continue; // the road east
     if (x > 90) continue; // open plain east of the plaza
+    if (clear(x, z)) continue; // the ransom room and its street
     if (placed.some(([px, pz]) => Math.abs(px - x) < 10 && Math.abs(pz - z) < 10)) continue;
     placed.push([x, z]);
     const w = 4.5 + rand() * 2.5;
@@ -372,8 +389,10 @@ function townHouses(group, mats, rand) {
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot);
     m.compose(new THREE.Vector3(x, -1, z), q, new THREE.Vector3(w, h + 1, d));
     walls.setMatrixAt(n, m);
-    m.compose(new THREE.Vector3(x, h - 0.05, z), q, new THREE.Vector3(w * 1.25, 2.2, d * 1.2));
+    m.compose(new THREE.Vector3(x, h - 0.05, z), q, new THREE.Vector3(w * 1.3, 2.0 + rand() * 0.5, d * 1.15));
     roofs.setMatrixAt(n, m);
+    walls.setColorAt(n, new THREE.Color().setHSL(0.08, 0.15 + rand() * 0.15, 0.62 + rand() * 0.2));
+    roofs.setColorAt(n, new THREE.Color().setHSL(0.1 + rand() * 0.03, 0.25 + rand() * 0.2, 0.5 + rand() * 0.25));
     n++;
   }
   walls.count = roofs.count = n;
@@ -387,9 +406,23 @@ function trees(group, rand, count = 650) {
     new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 1 }),
     count,
   );
+  // Crown: a cluster of lumpy blobs with a leaf texture, so trees do not read as single balls.
+  const blob = (r, x, y, z, seed) => {
+    const g = new THREE.IcosahedronGeometry(r, 2);
+    const p = g.attributes.position;
+    const rr = rng(seed);
+    for (let i = 0; i < p.count; i++) {
+      const k = 0.82 + rr() * 0.3;
+      p.setXYZ(i, p.getX(i) * k + x, p.getY(i) * k * 0.85 + y, p.getZ(i) * k + z);
+    }
+    g.deleteAttribute("uv");
+    return g;
+  };
+  const crownGeo = mergeGeos([blob(1.9, 0, 4.4, 0, 1), blob(1.5, 1.2, 3.9, 0.5, 2), blob(1.4, -1.1, 4.0, -0.4, 3), blob(1.3, 0.2, 5.4, -0.6, 4), blob(1.2, -0.3, 3.7, 1.2, 5)]);
+  crownGeo.computeVertexNormals();
   const crown = new THREE.InstancedMesh(
-    new THREE.IcosahedronGeometry(2.6, 1).translate(0, 4.2, 0),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }),
+    crownGeo,
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }),
     count,
   );
   trunk.castShadow = crown.castShadow = true;
@@ -583,7 +616,13 @@ export function cajamarcaLayer() {
         ...per.walls,
         { obj: api.fortress.group, pts: [api.fortress.top] },
       ];
-      const houses = townHouses(site.root, mats, rand);
+      // The ransom room: behind the west hall, facing a street of the town (location estimated).
+      const ground3r = (x, z) => (site.groundAt(x, z) ?? 0) + 1.2;
+      const n0 = outward(RANSOM.side);
+      api.ransom = ransomRoom(site, { pos: onSide(RANSOM.side, RANSOM.t, -RANSOM.out), out: [n0[0], n0[1]], ground: ground3r });
+      api.ransom.setActive(false);
+      mats.houseAdobe = new THREE.MeshStandardMaterial({ map: adobeTex2(23), roughness: 1 });
+      const houses = townHouses(site.root, { ...mats, adobe: mats.houseAdobe }, rand, api.ransom.clear);
       const grove = trees(site.root, rand);
 
       // Drape the ground and lift scattered objects onto the terrain.
@@ -614,6 +653,7 @@ export function cajamarcaLayer() {
         lift(houses.roofs, (i) => houses.heights[i] - 0.05);
         lift(grove.trunk, () => -1);
         lift(grove.crown, () => 0);
+        api.ransom.seat();
         // Seat each building on the lowest ground under it; foundations run deep below.
         for (const b of api.buildings) {
           const ys = b.pts.map(([x, z]) => site.groundAt(x, z)).filter((y) => y != null);
@@ -841,7 +881,14 @@ export function cajamarcaLayer() {
       });
     };
 
-    if (phase === "empty") {
+    api.ransom.setActive(phase === "ransom");
+    if (phase === "ransom") {
+      // Months later, by day: the town occupied, the plaza quiet, the treasure arriving.
+      light("afternoon");
+      for (const G of api.groups) show(G.crowd, false);
+      for (const c of [friar, interp, foot, horses]) show(c, false);
+      api.litterA.group.visible = api.litterB.group.visible = false;
+    } else if (phase === "empty") {
       light("afternoon");
       for (const G of api.groups) show(G.crowd, false);
       for (const c of [friar, interp]) show(c, false);

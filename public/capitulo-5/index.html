@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Independencia: del 10 de agosto al Pichincha · Historia del Ecuador en 3D</title>
+    <meta
+      name="description"
+      content="Recorre en 3D sobre el terreno real la independencia del Ecuador: la Junta de Quito de 1809, la masacre del 2 de agosto de 1810, el 9 de octubre de 1820 en Guayaquil y la batalla de Pichincha."
+    />
+    <meta name="theme-color" content="#0b2545" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Ecuador Abierto · Historia" />
+    <meta property="og:locale" content="es_EC" />
+    <meta property="og:title" content="Independencia: del 10 de agosto al Pichincha · Historia del Ecuador en 3D" />
+    <meta
+      property="og:description"
+      content="De la Junta de 1809 a la batalla de Pichincha de 1822, en 3D sobre Quito, Guayaquil y las faldas del volcán."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+    <link rel="stylesheet" href="/styles.css?v=3" />
+    <style>
+      .step .numbers { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 10px; }
+      .step .numbers td { padding: 3px 6px; border-bottom: 1px solid rgba(11, 37, 69, 0.12); vertical-align: top; }
+      .step .numbers td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    </style>
+  </head>
+  <body>
+    <div id="map" aria-label="Mapa 3D de los Andes"></div>
+    <div class="year" id="year" aria-live="polite"></div>
+
+    <header class="top">
+      <a href="https://ecuadorabierto.com/" class="brand">Ecuador Abierto</a>
+      <a href="/" class="crumb-link">Historia</a>
+      <span class="crumb">Capítulo 5</span>
+    </header>
+
+    <main id="story">
+      <section class="step hero" data-step="intro">
+        <p class="kicker">Historia del Ecuador en 3D · Capítulo 5</p>
+        <h1>Independencia: del 10 de agosto al Pichincha</h1>
+        <p class="lede">
+          Trece años separan la Junta que formaron unos vecinos de Quito en 1809 de la batalla en las
+          faldas del Pichincha que terminó con el gobierno español en 1822. Esta es esa historia, sobre
+          las mismas calles y laderas donde ocurrió.
+        </p>
+        <p class="hint">Baja para empezar ↓</p>
+      </section>
+
+      <section class="step" data-step="crisis1808">
+        <p class="date">1808</p>
+        <h2>Un rey preso</h2>
+        <p>
+          En 1808 Napoleón invadió España y retuvo al rey Fernando VII en Bayona. En España y en América
+          surgieron juntas que decían gobernar en su nombre mientras estuviera cautivo.
+        </p>
+        <p>
+          Quito era la capital de una Real Audiencia. Un grupo de criollos, nobles y abogados, varios
+          formados en las ideas de Eugenio Espejo, empezó a reunirse para formar su propia junta.
+        </p>
+        <p class="src">Primicias · Wikipedia, «Quito Revolution». <a href="/capitulo-5/fuentes#1809">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="q-night">
+        <p class="date">Noche del 9 al 10 de agosto de 1809</p>
+        <h2>La noche en casa de Manuela Cañizares</h2>
+        <p>
+          Los conjurados se reunieron en casa de Manuela Cañizares, junto a El Sagrario. El capitán Juan
+          Salinas ganó para la causa a la tropa del cuartel, a pocas cuadras de la plaza.
+        </p>
+        <p>
+          Al amanecer apresaron a los jefes militares, y Antonio Ante llevó al presidente de la Audiencia,
+          el conde Ruiz de Castilla, el oficio que lo cesaba en el cargo.
+        </p>
+        <p class="src">Primicias · El Universo. Número de soldados y su formación en la plaza: estimación. <a href="/capitulo-5/fuentes#1809">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="q-junta">
+        <p class="date">10 de agosto de 1809</p>
+        <h2>La Junta Soberana</h2>
+        <p>
+          La Junta Soberana de Gobierno tuvo como presidente a Juan Pío Montúfar, marqués de Selva
+          Alegre, y como vicepresidente al obispo José Cuero y Caicedo. Juan de Dios Morales, Manuel
+          Rodríguez de Quiroga y Juan de Larrea fueron sus ministros.
+        </p>
+        <p>
+          No proclamó la independencia: gobernaría en nombre de Fernando VII mientras durara su
+          cautiverio. Por eso los historiadores la llaman un movimiento autonomista, el primero de un
+          proceso largo.
+        </p>
+        <p class="src">Primicias · Wikipedia, «Revolución de Quito». Gente en la plaza: estimación; no hay un relato de la escena. <a href="/capitulo-5/fuentes#1809">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="fall1809">
+        <p class="date">Agosto – octubre de 1809</p>
+        <h2>Quito queda sola</h2>
+        <p>
+          Guayaquil, Cuenca, Popayán y Pasto no se unieron. Desde Lima y desde Nueva Granada salieron
+          tropas contra Quito. La Junta reunió unos 2.000 hombres, que fueron derrotados.
+        </p>
+        <p>
+          En octubre la Junta se disolvió y Ruiz de Castilla volvió al poder. Decenas de participantes
+          fueron apresados y encerrados en el Cuartel Real de Lima, en la esquina de las calles García
+          Moreno y Espejo.
+        </p>
+        <p class="src">Wikipedia, «Quito Revolution» · Wikipedia, «Masacre del 2 de agosto de 1810». <a href="/capitulo-5/fuentes#1810">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="q-attack">
+        <p class="date">2 de agosto de 1810, poco antes de las 2 de la tarde</p>
+        <h2>El asalto al cuartel</h2>
+        <p>
+          Las campanas de la catedral dieron la señal. Un grupo atacó el Presidio y liberó a los presos
+          comunes; otro, con Landáburo y los hermanos Pazmiño, entró al Cuartel Real de Lima para liberar
+          a los presos del 10 de agosto.
+        </p>
+        <p>
+          La guardia era del batallón de Pardos de Lima. Los soldados se rehicieron y dispararon contra
+          los atacantes y contra la gente en las calles.
+        </p>
+        <p class="src">Pedro Fermín Cevallos, 1870, y otros, citados en Wikipedia. Ubicación del cuartel: hoy Museo Alberto Mena Caamaño; su planta es una estimación. Uniformes: estimación. <a href="/capitulo-5/fuentes#1810">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="q-after">
+        <p class="date">2 de agosto de 1810</p>
+        <h2>La masacre</h2>
+        <p>
+          Dentro del cuartel, los guardias mataron a los presos: Juan de Dios Morales, Manuel Quiroga,
+          Juan Salinas, el presbítero Riofrío, Ascásubi y otros, unos 32 en total. Algunos lograron
+          escapar.
+        </p>
+        <p>
+          En la ciudad murieron entre 200 y 300 personas, cerca del 1 % de la población; las autoridades
+          reconocieron 80. Hubo saqueos. El obispo Cuero y Caicedo ayudó a detener la matanza.
+        </p>
+        <p class="src">Cevallos, 1870 · Parreño, citado en Wikipedia. Las figuras caídas marcan lugares estimados. <a href="/capitulo-5/fuentes#1810">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="estado">
+        <p class="date">1810 – 1812</p>
+        <h2>El Estado de Quito</h2>
+        <p>
+          En septiembre de 1810 llegó de España Carlos Montúfar y se formó una segunda junta. En octubre de
+          1811 la junta dejó de obedecer al virrey de Nueva Granada y proclamó la independencia, y el 15 de
+          febrero de 1812 promulgó la Constitución del Estado de Quito.
+        </p>
+        <p>
+          Las tropas enviadas desde Lima con Toribio Montes la derrotaron. La última batalla fue en
+          Ibarra, el 1 de diciembre de 1812.
+        </p>
+        <p class="src">Wikipedia, «Quito Revolution», que cita a Cevallos y otros. <a href="/capitulo-5/fuentes#1810">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="g-night">
+        <p class="date">Noche del 8 al 9 de octubre de 1820</p>
+        <h2>Guayaquil se levanta</h2>
+        <p>
+          La conspiración se preparó el 1 de octubre en casa de José de Villamil, en un baile conocido
+          como la «Fragua de Vulcano». La noche del 8, León de Febres Cordero tomó la Brigada de
+          Artillería con unos 50 granaderos; Luis Urdaneta, con unos 25, tomó el escuadrón Daule.
+        </p>
+        <p>
+          Joaquín Magallar, que intentó detenerlos, murió. La guarnición, de unos 1.500 hombres, quedó
+          en manos de los conjurados, que decían tener de su lado a la mayoría de la tropa.
+        </p>
+        <p class="src">Wikipedia, «Independencia de Guayaquil», que cita al Archivo Histórico del Guayas y a Villamil. Ubicación de los cuarteles y forma de la ciudad: estimación. <a href="/capitulo-5/fuentes#guayaquil">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="g-day">
+        <p class="date">9 de octubre de 1820</p>
+        <h2>Provincia Libre</h2>
+        <p>
+          José Joaquín de Olmedo asumió el mando político y Gregorio Escobedo el militar. Samborondón,
+          Daule y Naranjal se sumaron en los días siguientes. El 8 de noviembre, 57 representantes
+          proclamaron la Provincia Libre de Guayaquil.
+        </p>
+        <p>
+          La bandera de cinco franjas celestes y blancas, con tres estrellas, es la de Guayaquil
+          independiente.
+        </p>
+        <p class="src">Wikipedia, «Independencia de Guayaquil» · Correa Bustamante, 2002, citado allí · bandera: Wikipedia, «Bandera de Guayaquil». Tropa formada en la plaza: estimación. <a href="/capitulo-5/fuentes#guayaquil">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="huachi">
+        <p class="date">1820 – 1821</p>
+        <h2>Derrotas en la sierra</h2>
+        <p>
+          Guayaquil formó la División Protectora de Quito. Ganó en Camino Real en noviembre de 1820, pero
+          fue derrotada ese mismo mes en Huachi, cerca de Ambato, y en enero de 1821 en Tanizahua, cerca
+          de Guaranda.
+        </p>
+        <p>
+          En mayo de 1821 llegó Antonio José de Sucre con unos 650 soldados colombianos. Ganó en Yaguachi
+          y volvió a perder en Huachi en septiembre. Firmó un armisticio y reorganizó el ejército.
+        </p>
+        <p class="src">Wikipedia, «Independencia de Guayaquil» y «Second Battle of Huachi». <a href="/capitulo-5/fuentes#campana">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="campaign">
+        <p class="date">Febrero – mayo de 1822</p>
+        <h2>Sucre sube a Quito</h2>
+        <p>
+          Sucre subió por el sur hacia Cuenca y sumó la división peruana de Andrés de Santa Cruz. Su caballería ganó en Tapi, junto a Riobamba, el 21 de abril.
+        </p>
+        <p>
+          Para evitar las posiciones realistas de Machachi, unos guías quiteños llevaron al ejército por
+          la falda oriental del Cotopaxi hasta el valle de Los Chillos. Cruzó Puengasí el 20 de mayo y
+          el 21 bajó al llano de Turubamba, frente al enemigo.
+        </p>
+        <p class="src">Parte de Sucre, 28 de mayo de 1822, citado en Presidencia de Venezuela, 2022 · Naranjo Salas, 2022. Rutas aproximadas. <a href="/capitulo-5/fuentes#campana">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="p-march">
+        <p class="date">Noche del 23 al 24 de mayo de 1822</p>
+        <h2>Una marcha a oscuras</h2>
+        <p>
+          Los realistas ocupaban posiciones «impenetrables» en Turubamba. Sucre decidió rodearlos por
+          las faldas del Pichincha para salir al norte de la ciudad. Salió de Chillogallo de noche,
+          bajo una llovizna.
+        </p>
+        <p>
+          Adelante iba el batallón Alto Magdalena; atrás, el Albión con las municiones. Indígenas de
+          Chillogallo cargaron pertrechos por la senda.
+        </p>
+        <p class="src">Parte de Sucre, citado · Naranjo Salas, 2022 (hora de salida, 9 de la noche, y cargadores). Trazado de la senda: estimación. <a href="/capitulo-5/fuentes#pichincha">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="p-dawn">
+        <p class="date">24 de mayo, 8 de la mañana</p>
+        <h2>Quito los ve</h2>
+        <p>
+          A las ocho el ejército estaba a media ladera, a la vista de Quito, y se detuvo a reagruparse.
+          El mariscal Melchor Aymerich reunió a sus batallones en la ciudad y los mandó a subir la
+          montaña para alcanzarlo antes de que bajara a Iñaquito.
+        </p>
+        <table class="numbers">
+          <tr><td>Patriotas (Wikipedia; Larrea Alba da 2.691; El Comercio, 2.791)</td><td>2.971</td></tr>
+          <tr><td>Realistas (Wikipedia, El Comercio)</td><td>1.894</td></tr>
+        </table>
+        <p class="src">Parte de Sucre · Wikipedia · Naranjo Salas, 2022 · El Comercio. Una figura por soldado. <a href="/capitulo-5/fuentes#pichincha">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="p-contact">
+        <p class="date">24 de mayo, 9 y 30 de la mañana</p>
+        <h2>El primer choque</h2>
+        <p>
+          Sucre mandó a los Cazadores del Paya a reconocer la ladera, apoyados por el batallón Trujillo.
+          A las nueve y media se encontraron de frente con los realistas, que intentaban flanquear la
+          posición patriota.
+        </p>
+        <p>
+          El terreno, de quebradas profundas y matorral, apenas dejaba combatir a un batallón a la vez.
+          El abanderado del Paya, Manuel Antonio López, desplegó la bandera.
+        </p>
+        <p class="src">Parte de Sucre, citado · López, «Recuerdos históricos», citado por Naranjo Salas. Posiciones exactas: estimación. <a href="/capitulo-5/fuentes#pichincha">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="p-crisis">
+        <p class="date">24 de mayo, media mañana</p>
+        <h2>El teniente Calderón</h2>
+        <p>
+          El Trujillo cedió y el Piura se retiró sin combatir. El Paya se quedó sin cartuchos y cargó a
+          la bayoneta. El Yaguachi entró en la línea; al mando de una de sus compañías peleaba el teniente
+          Abdón Calderón, de 17 años, nacido en Cuenca.
+        </p>
+        <p>
+          Sucre escribió que Calderón, «habiendo recibido sucesivamente cuatro heridas, no quiso
+          retirarse del combate». Murió en Quito el 7 de junio.
+        </p>
+        <p class="src">Parte de Sucre, 28 de mayo de 1822 · López, citado por Naranjo Salas. La escena de la bandera entre los dientes es leyenda posterior. <a href="/capitulo-5/fuentes#pichincha">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="p-albion">
+        <p class="date">24 de mayo, antes del mediodía</p>
+        <h2>El Aragón y el Albión</h2>
+        <p>
+          Aymerich había guardado en reserva al Aragón, su mejor batallón. Tres de sus
+          compañías subieron por un flanco hacia la cima, para caer sobre la retaguardia patriota.
+        </p>
+        <p>
+          Las detuvo el Albión, el batallón británico que llegaba último con las municiones, atacando
+          desde más arriba. El Alto Magdalena, que se había adelantado, volvió y cargó.
+        </p>
+        <p class="src">Parte de Sucre, citado · diario anónimo de un soldado del Albión (El Comercio) · Naranjo Salas. Por qué flanco subió el Aragón: las fuentes no coinciden; el modelo lo pone al norte. <a href="/capitulo-5/fuentes#pichincha">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="p-rout">
+        <p class="date">24 de mayo, mediodía</p>
+        <h2>La línea realista se rompe</h2>
+        <p>
+          Tras unas tres horas, los realistas se retiraron en desorden hacia la ciudad y el fuerte del
+          Panecillo, perseguidos ladera abajo. El abanderado López llegó con soldados del Paya hasta la
+          Recoleta de La Merced, donde la bandera de Colombia se vio por primera vez en Quito.
+        </p>
+        <table class="numbers">
+          <tr><td>Patriotas muertos / heridos</td><td>200 / 140</td></tr>
+          <tr><td>Realistas muertos / heridos</td><td>400 / 190</td></tr>
+          <tr><td>Prisioneros (parte; otras cifras: 1.260)</td><td>1.100 y 160 oficiales</td></tr>
+        </table>
+        <p class="src">Parte de Sucre · López. <a href="/capitulo-5/fuentes#pichincha">Fuentes</a></p>
+      </section>
+
+      <section class="step" data-step="q-cap">
+        <p class="date">25 de mayo de 1822</p>
+        <h2>La capitulación</h2>
+        <p>
+          Sucre envió a Daniel Florencio O'Leary a intimar la rendición. Aymerich aceptó: entregó la
+          ciudad y el fuerte del Panecillo; los oficiales conservaron espadas, caballos y equipaje, y
+          quienes quisieran podían volver a España.
+        </p>
+        <p>
+          El acta se ratificó el 25 de mayo. El batallón Albión subió a recibir el fuerte. Para Sucre,
+          Pichincha daba «a la República el tercer día de Boyacá».
+        </p>
+        <p class="src">Acta de capitulación y parte de Sucre, citados por Naranjo Salas y por la Presidencia de Venezuela. Forma del fuerte: estimación. Dónde se firmó: las fuentes dicen el Palacio y el fortín. <a href="/capitulo-5/fuentes#capitulacion">Fuentes</a></p>
+      </section>
+
+      <section class="step outro" data-step="outro">
+        <h2>Lo que viene</h2>
+        <p>
+          Bolívar entró a Quito el 16 de junio de 1822, y el territorio de la Audiencia pasó a formar
+          parte de la República de Colombia. Esa historia sigue en el capítulo 6.
+        </p>
+        <ul class="chapters">
+          <li><span>1</span> <a href="/capitulo-1/">Los pueblos antes de los incas</a></li>
+          <li><span>2</span> <a href="/capitulo-2/">La conquista inca del norte</a></li>
+          <li><span>3</span> <a href="/capitulo-3/">La caída de Quito, 1527–1535</a></li>
+          <li><span>4</span> <a href="/capitulo-4/">La Real Audiencia de Quito</a></li>
+          <li class="current"><span>5</span> <a href="/capitulo-5/">Independencia: del 10 de agosto al Pichincha</a></li>
+          <li><span>6</span> <a href="/capitulo-6/">La Gran Colombia y la República, 1822–1830</a></li>
+        </ul>
+        <p class="note">
+          Las rutas y las posiciones en el campo de batalla son aproximadas. Los uniformes no están
+          descritos en las fuentes que consultamos y son estimaciones. <a href="/capitulo-5/fuentes">Ver fuentes y decisiones del modelo</a>.
+        </p>
+        <p><a href="/capitulo-4/">← Capítulo 4: La Real Audiencia de Quito</a> · <a href="/">Todos los capítulos</a> · <a href="/capitulo-6/">Capítulo 6: La Gran Colombia →</a></p>
+      </section>
+    </main>
+
+    <noscript><p class="noscript">Este recorrido necesita JavaScript para mostrar el mapa 3D.</p></noscript>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/",
+          "@scenes/engine": "/scenes/engine.js?v=22",
+          "@scenes/figures": "/scenes/figures.js?v=21",
+          "@scenes/ch5-common": "/scenes/ch5-common.js?v=16",
+          "@scenes/ch5-quito": "/scenes/ch5-quito.js?v=15",
+          "@scenes/ch5-guayaquil": "/scenes/ch5-guayaquil.js?v=7",
+          "@scenes/ch5-pichincha": "/scenes/ch5-pichincha.js?v=18"
+        }
+      }
+    </script>
+    <script type="module" src="/capitulo-5/chapter.js?v=23"></script>
+  </body>
+</html>

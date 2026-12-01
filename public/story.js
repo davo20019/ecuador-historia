@@ -234,6 +234,48 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
     if (s.site) sites[s.site]?.setPhase(s.scene);
     showPlaces(s.places);
     showRoutes(s.routes);
+    // Once the camera has arrived, get the next two panels ready while this one is read.
+    const ready = () => setTimeout(() => current === stepId && prepareAfter(stepId), 400);
+    if (map.isMoving()) map.once("moveend", ready);
+    else ready();
+  }
+
+  // ---- Getting ahead of the reader ----
+  // Fetch the map tiles around the next panels' cameras (into the browser cache, at low priority)
+  // and build their 3D scenes, so scrolling on does not wait for downloads or freeze on a build.
+  const prefetched = new Set();
+  function tileUrls(cam) {
+    const [lng, lat] = cam.center;
+    const urls = [];
+    const add = (tmpl, z, r) => {
+      const n = 2 ** z;
+      const x0 = Math.floor(((lng + 180) / 360) * n);
+      const rad = (lat * Math.PI) / 180;
+      const y0 = Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
+      for (let dx = -r; dx <= r; dx++)
+        for (let dy = -r; dy <= r; dy++) urls.push(tmpl.replace("{z}", z).replace("{x}", x0 + dx).replace("{y}", y0 + dy));
+    };
+    const sat = map.getSource("satellite")?.tiles?.[0];
+    const dem = map.getSource("dem")?.tiles?.[0];
+    const zc = Math.round(cam.zoom) + 1; // 256 px tiles load one level above the map zoom
+    if (sat) for (const [z, r] of [[14, 2], [13, 1], [12, 1], [11, 1], [10, 1]]) if (z <= Math.max(zc, 10)) add(sat, Math.min(z, zc), r);
+    if (dem) for (const [z, r] of [[13, 1], [12, 1], [11, 1], [10, 1]]) if (z <= Math.max(zc, 10)) add(dem, Math.min(z, zc), r);
+    return [...new Set(urls)];
+  }
+  function prepareAfter(stepId) {
+    const ids = [...document.querySelectorAll(".step")].map((el) => el.dataset.step);
+    const i = ids.indexOf(stepId);
+    for (const id of ids.slice(i + 1, i + 3)) {
+      const s = steps[id];
+      if (!s) continue;
+      for (const url of tileUrls(s.cam)) {
+        if (prefetched.has(url)) continue;
+        prefetched.add(url);
+        fetch(url, { priority: "low" }).catch(() => {});
+      }
+      const layer = s.site && sites[s.site]?.layer;
+      if (layer?.prebuild) (window.requestIdleCallback ?? setTimeout)(() => layer.prebuild(), { timeout: 1500 });
+    }
   }
 
   // MapLibre 4 freezes terrain elevation during a flight and unfreezes it only when the flight

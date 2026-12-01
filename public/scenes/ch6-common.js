@@ -941,14 +941,19 @@ export const onGround = (site, extra = 1.2) => (x, z) => (site.groundAt(x, z) ??
 
 // Build a site's scene only the first time it is shown, so the page does not hold every scene's
 // geometry and textures on the GPU at once.
+// story.js calls site.prebuild() for the next panels' sites while the reader is on the current
+// one, so the build (textures, geometry) does not freeze the flight into the scene. Everything a
+// build does with the terrain already copes with it not being loaded yet.
 export function lazyBuild(site, build) {
   let built = false;
-  site.onUpdate(() => {
+  const run = () => {
     if (built) return;
     built = true;
     build(site);
-    site.onAltitude?.();
-  });
+    if (site.altitude != null) site.onAltitude?.();
+  };
+  site.prebuild = run;
+  site.onUpdate(run);
 }
 
 // keepDraped stops once every sample was available, but finer terrain tiles keep arriving after that

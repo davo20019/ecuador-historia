@@ -109,8 +109,8 @@ the `#map`, `#year`, `.top` header (with links to ecuadorabierto.com and `/`), t
 { "imports": {
   "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
   "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/",
-  "@scenes/engine": "/scenes/engine.js?v=21",
-  "@scenes/figures": "/scenes/figures.js?v=21",
+  "@scenes/engine": "/scenes/engine.js?v=23",
+  "@scenes/figures": "/scenes/figures.js?v=24",
   "@scenes/<yours>": "/scenes/<yours>.js?v=1"
 } }
 </script>

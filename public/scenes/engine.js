@@ -2,6 +2,51 @@
 // Local frame, in meters: +x east, +y up, +z south, origin at `lngLat` on the ground.
 import * as THREE from "three";
 
+// Same result as map.queryTerrainElevation (made absolute), but fast. MapLibre looks up the DEM
+// tile from scratch on every call; draping a scene's ground asks for tens of thousands of points
+// at once, which froze the page for a second or more each time a scene came into view. Here the
+// tile lookup is cached for the rest of the current task (the tile set can change between tasks).
+// Mirrors Terrain.getElevationForLngLatZoom / getDEMElevation in MapLibre 4.7.1.
+const EXTENT = 8192;
+const demCache = new Map();
+let demCacheArmed = false;
+// Bumped whenever a terrain tile arrives (see SiteLayer.groundAt).
+let demGen = 0;
+function terrainAt(map, lng, lat) {
+  const t = map.terrain;
+  if (!t) return null;
+  const z = map.transform.tileZoom;
+  const mc = maplibregl.MercatorCoordinate.fromLngLat([lng, lat]);
+  const ws = 2 ** z * EXTENT;
+  const mx = mc.x * ws, my = mc.y * ws;
+  const key = z + "/" + Math.floor(mx / EXTENT) + "/" + Math.floor(my / EXTENT);
+  let td = demCache.get(key);
+  if (td === undefined) {
+    const { tileID } = t._getOverscaledTileIDFromLngLatZoom(new maplibregl.LngLat(lng, lat), z);
+    td = t.getTerrainData(tileID);
+    demCache.set(key, td);
+    if (!demCacheArmed) {
+      demCacheArmed = true;
+      queueMicrotask(() => {
+        demCache.clear();
+        demCacheArmed = false;
+      });
+    }
+  }
+  const dem = td.tile?.dem;
+  if (!dem) return 0;
+  const x = mx % EXTENT, y = my % EXTENT, m = td.u_terrain_matrix;
+  const px = (m[0] * x + m[4] * y + m[12]) * dem.dim;
+  const py = (m[1] * x + m[5] * y + m[13]) * dem.dim;
+  const cx = Math.floor(px), cy = Math.floor(py), fx = px - cx, fy = py - cy;
+  const h =
+    dem.get(cx, cy) * (1 - fx) * (1 - fy) +
+    dem.get(cx + 1, cy) * fx * (1 - fy) +
+    dem.get(cx, cy + 1) * (1 - fx) * fy +
+    dem.get(cx + 1, cy + 1) * fx * fy;
+  return h * t.exaggeration;
+}
+
 export class SiteLayer {
   constructor({ id, lngLat, minZoom = 12.5, build }) {
     this.id = id;
@@ -19,6 +64,12 @@ export class SiteLayer {
 
   onAdd(map, gl) {
     this.map = map;
+    if (!map.__demWatch) {
+      map.__demWatch = true;
+      map.on("data", (e) => {
+        if (e.sourceId === "dem" && e.tile) demGen++;
+      });
+    }
     this.camera = new THREE.Camera();
     // The view is set by hand every frame (see render), so three must not recompute it.
     this.camera.matrixWorldAutoUpdate = false;
@@ -44,16 +95,29 @@ export class SiteLayer {
     return [lng, lat];
   }
 
-  // MapLibre's queryTerrainElevation is relative to the camera's center elevation; make it absolute.
+  // Absolute terrain elevation in meters at [lng, lat]. Null until terrain exists.
   absElevation(lngLat) {
-    const e = this.map.queryTerrainElevation(lngLat);
-    return e == null ? null : e + (this.map.transform.elevation ?? 0);
+    return terrainAt(this.map, lngLat[0], lngLat[1]);
   }
 
   // Ground elevation in meters at a local point, relative to the origin. Null until terrain is loaded.
+  // Cached per half-meter cell: figures ask for the same spots every frame, and a drape asks for
+  // tens of thousands. The cache resets when a terrain tile arrives or the tile zoom changes.
   groundAt(x, z) {
-    const e = this.absElevation(this.toLngLat(x, z));
-    if (e == null || this.altitude == null) return null;
+    if (this.altitude == null) return null;
+    const tz = this.map.transform.tileZoom;
+    if (this._hcGen !== demGen || this._hcZ !== tz || this._hc.size > 400000) {
+      this._hc = new Map();
+      this._hcGen = demGen;
+      this._hcZ = tz;
+    }
+    const key = (Math.round(x * 2) + 262144) * 524288 + Math.round(z * 2) + 262144;
+    let e = this._hc.get(key);
+    if (e === undefined) {
+      e = this.absElevation(this.toLngLat(x, z));
+      if (e == null) return null;
+      this._hc.set(key, e);
+    }
     return e - this.altitude;
   }
 

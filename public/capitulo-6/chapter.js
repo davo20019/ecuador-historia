@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=4";
+import { runStory, off } from "/story.js?v=5";
 import { quitoLayer, ORIGIN as QUITO, PLAZA, UNIVERSITY_DOOR, BOLIVAR_AT, BOLIVAR_BEARING } from "@scenes/ch6-quito";
 import { guayaquilLayer, ORIGIN as GYE, HOUSE as GYE_HOUSE } from "@scenes/ch6-guayaquil";
 import { tarquiLayer, ORIGIN as TARQUI, CLASH } from "@scenes/ch6-tarqui";

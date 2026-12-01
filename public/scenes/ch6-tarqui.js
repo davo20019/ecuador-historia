@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { SiteLayer, canvasTexture, rng, addSun, drapedGround, keepDraped } from "@scenes/engine";
 import { Crowd } from "@scenes/figures";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Flags, flagTex, Smoke, rain, glows, soldierParts, riderParts, hsl, horseColor, lazyBuild, keepRedraping, maxDrape, fireAtWill, eachShot } from "@scenes/ch6-common";
+import { Flags, flagTex, Smoke, rain, glows, soldierParts, riderParts, hsl, horseColor, lazyBuild, keepRedraping, maxDrape, fireAtWill, eachShot, workerTexture } from "@scenes/ch6-common";
 
 // The hamlet of El Portete, in the pass (the battle monument stands ~400 m south-west).
 export const ORIGIN = [-79.1068, -3.1049];
@@ -37,7 +37,7 @@ function along(d) {
 }
 
 const groundTex = () =>
-  canvasTexture(2048, 2048, (g, w, h) => {
+  workerTexture(2048, 2048, (g, w, h) => {
     const r = rng(1829);
     const k = w / SIZE;
     const P = ([x, z]) => [(x + SIZE / 2) * k, (z + SIZE / 2) * k];
@@ -75,7 +75,7 @@ const groundTex = () =>
     g.strokeStyle = "rgba(80,65,48,0.5)";
     g.lineWidth = 2 * k;
     g.stroke();
-  });
+  }, { SIZE, ROAD });
 
 // Outer ring of period ground, so the wider views never reach the modern fields and roads: 20 km
 // square, draped on a coarse grid (~83 m), with a hole in the middle where the 3 km ground lies.
@@ -276,7 +276,7 @@ const ringAlpha = (r0, r1, r2, r3) =>
 // the muddy road with ruts and puddles after the rain).
 const DETAIL = [50, -50, 420];
 const detailTex = () =>
-  canvasTexture(2048, 2048, (g, w, h) => {
+  workerTexture(2048, 2048, (g, w, h) => {
     const r = rng(2701);
     const k = w / DETAIL[2];
     const P = ([x, z]) => [(x - DETAIL[0] + DETAIL[2] / 2) * k, (z - DETAIL[1] + DETAIL[2] / 2) * k];
@@ -368,7 +368,7 @@ const detailTex = () =>
       g.fillStyle = "rgba(60,46,32,0.5)";
       g.fillRect(x, y, 1.2, 1.6);
     }
-  });
+  }, { DETAIL, ROAD });
 
 // ---- Vegetation ----------------------------------------------------------------------------------
 // Native species of the high Andean valleys around Cuenca (~2,700 m), none of them introduced:

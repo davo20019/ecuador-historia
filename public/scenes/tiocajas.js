@@ -529,20 +529,24 @@ export function tiocajasLayer() {
         seatTufts();
         return a && b;
       };
-      let tries = 0;
-      const again = () => {
-        if (!drape() && tries++ < 40) setTimeout(again, 500);
-      };
-      again();
-      let timer = null;
-      site.map.on("sourcedata", (e) => {
-        if (e.sourceId !== "dem" || !e.tile) return;
+      // Fit only while the view is near the battlefield, and once per burst of terrain tiles: each
+      // fit takes ~0.1 s, so fitting on every tile froze the page while the chapter loaded.
+      const inView = () => {
         const c = site.map.getCenter();
-        if (site.map.getZoom() < 13 || Math.abs(c.lng - ORIGIN[0]) > 0.06 || Math.abs(c.lat - ORIGIN[1]) > 0.06) return;
+        return site.map.getZoom() >= 13 && Math.abs(c.lng - ORIGIN[0]) <= 0.06 && Math.abs(c.lat - ORIGIN[1]) <= 0.06;
+      };
+      let ok = false;
+      let timer = null;
+      const later = (ms) => {
         clearTimeout(timer);
-        timer = setTimeout(drape, 700);
+        timer = setTimeout(() => inView() && (ok = drape()), ms);
+      };
+      if (inView()) ok = drape();
+      site.map.on("sourcedata", (e) => {
+        if (e.sourceId === "dem" && e.tile && inView()) later(300);
       });
-      site.onAltitude = () => setTimeout(drape, 50);
+      site.map.on("moveend", () => !ok && inView() && later(300));
+      site.onAltitude = () => later(50);
       api.ready = true;
       setPhase(api.pending ?? "lines");
     },

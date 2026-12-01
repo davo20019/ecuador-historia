@@ -1028,3 +1028,60 @@ export function eachShot(c, fn) {
     prev[i] = u;
   }
 }
+
+// A big painted texture made on a background thread, so building a scene ahead of the reader never
+// freezes the page. `draw(g, w, h)` must be self-contained: it may use rng() and the plain values
+// passed in `consts` (it is sent to the worker as source text). Until the painting arrives the
+// texture is a plain `base` colour. Browsers without OffscreenCanvas paint on the page as before.
+export function workerTexture(w, h, draw, consts = {}, { base = [122, 124, 76] } = {}) {
+  if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") return canvasTexture(w, h, draw);
+  const half = innerWidth <= 640 && w * h > 1024 * 1024;
+  // Raw pixels (not an ImageBitmap): handing them over costs nothing on the page.
+  const t = new THREE.DataTexture(new Uint8Array([...base, 255]), 1, 1);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  const set = (data, width, height) => {
+    // A new source, so three allocates a texture of the new size.
+    t.source = new THREE.Source({ data, width, height });
+    t.needsUpdate = true;
+  };
+  const src = `const rng = ${rng.toString()};
+${Object.entries(consts).map(([k, v]) => `const ${k} = ${JSON.stringify(v)};`).join("\n")}
+const draw = ${draw.toString()};
+const c = new OffscreenCanvas(${w}, ${h});
+draw(c.getContext("2d"), ${w}, ${h});
+// Rows bottom-up (as WebGL uploads a canvas) and halved on phones, as canvasTexture does.
+const ow = ${half ? w >> 1 : w}, oh = ${half ? h >> 1 : h};
+const o = new OffscreenCanvas(ow, oh);
+const og = o.getContext("2d", { willReadFrequently: true });
+og.translate(0, oh);
+og.scale(1, -1);
+og.drawImage(c, 0, 0, ow, oh);
+const px = og.getImageData(0, 0, ow, oh).data;
+postMessage({ px, ow, oh }, [px.buffer]);`;
+  const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+  const worker = new Worker(url);
+  worker.onmessage = (e) => {
+    worker.terminate();
+    URL.revokeObjectURL(url);
+    set(new Uint8Array(e.data.px.buffer), e.data.ow, e.data.oh);
+  };
+  worker.onerror = () => {
+    worker.terminate();
+    const img = canvasTexture(w, h, draw).image;
+    const f = document.createElement("canvas");
+    f.width = img.width;
+    f.height = img.height;
+    const fg = f.getContext("2d");
+    fg.translate(0, f.height);
+    fg.scale(1, -1);
+    fg.drawImage(img, 0, 0);
+    set(new Uint8Array(fg.getImageData(0, 0, f.width, f.height).data.buffer), f.width, f.height);
+  };
+  return t;
+}

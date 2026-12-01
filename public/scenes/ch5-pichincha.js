@@ -134,40 +134,86 @@ float gH; // small relief in meters, for the bump
 float gW; // meters per pixel
 `;
 
-// Fine páramo detail over the painted ground: tussocks and the gaps between them, grain, and the
-// trodden path drawn sharp from the TRAIL polyline. All of it fades with the pixel size, so it
-// never repeats and does not shimmer in the wide views.
+// The slope's ground colour, made in the shader from the 3D position (triplanar: no stretching
+// on steep ground, no repeats): tussock grass from straw to green over several scales, dark shrub
+// patches, bare earth and andesite rock where the slope steepens; then the fine tussocks, grain
+// and the trodden path drawn sharp from the TRAIL polyline. Every scale fades out with the pixel
+// size, so nothing shimmers in the wide views. The painted texture is only read heavily blurred,
+// as a large-scale tint (it carries the fields toward the city).
 const DETAIL_GLSL = /* glsl */ `
 uniform vec2 uTrail[${TRAIL.length}];
+varying vec3 vP3;
+varying vec3 vN3;
+vec3 gTW; // triplanar weights (x: zy plane, y: xz plane, z: xy plane)
+float tN(vec3 p, float s, float o) {
+  float r = gTW.y * gNoise(p.xz * s + o);
+  if (gTW.x > 0.0) r += gTW.x * gNoise(p.zy * s + o + 31.0);
+  if (gTW.z > 0.0) r += gTW.z * gNoise(p.xy * s + o + 67.0);
+  return r;
+}
+float tF(vec3 p, float s, float o) {
+  float r = gTW.y * gFbm(p.xz * s + o);
+  if (gTW.x > 0.0) r += gTW.x * gFbm(p.zy * s + o + 31.0);
+  if (gTW.z > 0.0) r += gTW.z * gFbm(p.xy * s + o + 67.0);
+  return r;
+}
 float segD(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
-vec3 paramoDetail(vec3 base, vec2 p) {
-  float w = length(fwidth(p));
+vec3 paramoDetail(vec3 tint, vec3 p3, vec3 n) {
+  vec2 p = p3.xz;
+  n = normalize(n);
+  float w = length(fwidth(p3));
   gW = w;
-  float aMid = 1.0 - smoothstep(2.0, 8.0, w);
+  vec3 tw = pow(abs(n), vec3(6.0));
+  tw /= tw.x + tw.y + tw.z;
+  tw = max(tw - 0.02, 0.0);
+  gTW = tw / (tw.x + tw.y + tw.z);
+  float slope = clamp((1.0 - n.y) * 3.2, 0.0, 1.0); // 0 flat, 1 from about 47°
+  float aL = 1.0 - smoothstep(30.0, 110.0, w);
+  float aM = 1.0 - smoothstep(6.0, 22.0, w);
+  float aS = 1.0 - smoothstep(1.2, 4.5, w);
   float aSm = 1.0 - smoothstep(0.25, 1.0, w);
   float aFine = 1.0 - smoothstep(0.05, 0.22, w);
   float aGrain = 1.0 - smoothstep(0.012, 0.05, w);
-  float nMid = mix(0.5, gFbm(p * 0.09), aMid);
-  float nSm = mix(0.5, gFbm(p * 0.7 + 9.0), aSm);
-  float nFine = mix(0.5, gNoise(p * 3.1 + 2.0), aFine);
-  float nGrain = mix(0.5, gNoise(p * 15.0) * 0.6 + gNoise(vec2(p.x * 41.0, p.y * 9.0) + 3.0) * 0.4, aGrain);
-  // Tussocks of páramo grass, half a meter across, straw-coloured on top, darker and greener between.
-  vec2 pw = p + (vec2(gNoise(p * 0.9), gNoise(p * 0.9 + 17.0)) - 0.5) * 1.1 * aSm;
-  // (Continuous noise, thresholded: no cell seams for the bump to catch.)
-  float tuss = smoothstep(0.42, 0.72, gNoise(pw * 1.9) * 0.55 + gNoise(pw * 4.3 + 7.0) * 0.3 + nSm * 0.15);
+  float nL = mix(0.5, tF(p3, 0.005, 0.0), aL);
+  float nM = mix(0.5, tF(p3, 0.028, 5.0), aM);
+  float nS = mix(0.5, tF(p3, 0.15, 9.0), aS);
+  float nSm = mix(0.5, tF(p3, 0.7, 13.0), aSm);
+  float nFine = mix(0.5, tN(p3, 3.1, 2.0), aFine);
+  float nGrain = mix(0.5, tN(p3, 15.0, 0.0) * 0.6 + tN(p3, 37.0, 3.0) * 0.4, aGrain);
+  // Tussock grass: straw-coloured pajonal and greener grass, over large and middle scales.
+  vec3 straw = gLin(vec3(0.57, 0.51, 0.33));
+  vec3 green = gLin(vec3(0.42, 0.43, 0.28));
+  vec3 olive = gLin(vec3(0.33, 0.35, 0.22));
+  vec3 col = mix(green, straw, smoothstep(0.28, 0.64, nL * 0.55 + nM * 0.45));
+  col = mix(col, olive, smoothstep(0.5, 0.72, nM * 0.6 + nS * 0.4) * 0.55);
+  col *= (0.8 + 0.4 * nS) * (0.86 + 0.28 * smoothstep(0.25, 0.75, nM));
+  // Clumps a few meters across: lighter crowns of pajonal, darker hollows.
+  float nT = mix(0.5, tN(p3, 0.45, 21.0), 1.0 - smoothstep(1.5, 5.0, w));
+  col *= 0.8 + 0.4 * nT;
+  // Shrub patches (chuquiragua, romerillo): dark, in clumps, more on the steeper ground.
+  float sh = smoothstep(0.6, 0.7, nS * 0.5 + nSm * 0.2 + nM * 0.3 + slope * 0.1);
+  col = mix(col, gLin(vec3(0.21, 0.26, 0.14)) * (0.8 + 0.4 * nSm), sh * 0.8);
+  // Bare earth and andesite where the slope steepens.
+  float er = smoothstep(0.64, 0.78, nS * 0.55 + nSm * 0.25 + slope * 0.3 + (0.5 - nM) * 0.2);
+  col = mix(col, gLin(vec3(0.42, 0.34, 0.25)) * (0.85 + 0.3 * nFine), er * 0.75);
+  float rk = smoothstep(0.8, 0.9, nS * 0.25 + nSm * 0.5 + slope * 0.4);
+  col = mix(col, gLin(vec3(0.4, 0.38, 0.34)) * (0.75 + 0.45 * nFine), rk * 0.8);
+  col *= tint;
+  // Tussocks, half a meter across: straw on top, darker and greener between.
+  vec3 pw = p3 + (vec3(tN(p3, 0.9, 0.0), 0.0, tN(p3, 0.9, 17.0)) - 0.5) * 0.6 * aSm;
+  float tuss = smoothstep(0.42, 0.72, tN(pw, 1.9, 0.0) * 0.55 + tN(pw, 4.3, 7.0) * 0.3 + nSm * 0.15);
   tuss = mix(0.45, tuss, aSm);
-  vec3 col = base * (0.84 + 0.32 * nMid) * (0.86 + 0.28 * nSm);
-  vec3 straw = col * vec3(1.22, 1.16, 0.92) * (0.85 + 0.3 * nFine);
+  vec3 strawT = col * vec3(1.2, 1.15, 0.92) * (0.85 + 0.3 * nFine);
   vec3 gap = col * vec3(0.76, 0.82, 0.72);
-  col = mix(col, mix(gap, straw, tuss), 0.75);
+  col = mix(col, mix(gap, strawT, tuss), 0.75 * (1.0 - rk * 0.7));
   col *= 0.82 + 0.36 * nGrain;
-  float h = tuss * 0.1 + nSm * 0.06;
-  // The path: trampled wet earth, darker along its middle.
+  float h = tuss * 0.1 + nSm * 0.06 + rk * 0.12;
+  // The path: trampled wet earth, darker along its middle; it thins to a faint line far away.
   float td = 1e9;
   for (int i = 0; i < ${TRAIL.length - 1}; i++) td = min(td, segD(p, uTrail[i], uTrail[i + 1]));
   td += (gNoise(p * 0.6) - 0.5) * 0.7 + (nFine - 0.5) * 0.25;
-  float tr = (1.0 - smoothstep(1.0 - w, 1.4 + w, td)) * (1.0 - smoothstep(1.5, 3.0, w));
-  vec3 mud = vec3(0.26, 0.2, 0.13) * (0.8 + 0.4 * nSm) * (0.8 + 0.4 * nGrain);
+  float tr = (1.0 - smoothstep(1.2 - w * 0.5, 1.2 + w * 0.5, td)) * (1.0 - smoothstep(6.0, 14.0, w));
+  vec3 mud = gLin(vec3(0.5, 0.42, 0.32)) * (0.8 + 0.4 * nSm) * (0.8 + 0.4 * nGrain);
   mud *= mix(0.72, 1.0, smoothstep(0.0, 0.7, td));
   col = mix(col, mud, tr);
   gH = h * (1.0 - tr);
@@ -194,18 +240,27 @@ const localVarying = (sh) => {
     .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocal = (modelMatrix * vec4(transformed, 1.0)).xz;");
 };
 
-// Add the fine detail to a ground material (the painted texture stays the base colour).
-function paramoMaterial(mat) {
+// Shader ground for a draped mesh. `lod` is the mip level the painted texture is read at (about
+// 40 m per texel), so only its large-scale tint is left: no stretched paint on the slopes.
+function paramoMaterial(mat, lod) {
   mat.bumpMap = null;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTrail = { value: TRAIL.map(([x, z]) => new THREE.Vector2(x, z)) };
-    localVarying(sh);
+    sh.uniforms.uLod = { value: lod };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vLocal;\nvarying vec3 vP3;\nvarying vec3 vN3;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvP3 = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvLocal = vP3.xz;\nvN3 = objectNormal;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\n" + NOISE_GLSL + DETAIL_GLSL)
-      .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb = paramoDetail(diffuseColor.rgb, vLocal);")
+      .replace("#include <common>", "#include <common>\nuniform float uLod;\n" + NOISE_GLSL + DETAIL_GLSL)
+      .replace(
+        "#include <map_fragment>",
+        // Base fill of the painted texture (#76744a) is tint 1.
+        `vec3 gTint = clamp(textureLod(map, vMapUv, uLod).rgb / vec3(0.181, 0.175, 0.07), vec3(0.6), vec3(1.5));
+        diffuseColor.rgb *= paramoDetail(mix(vec3(1.0), gTint, 0.8), vP3, vN3);`,
+      )
       .replace("#include <normal_fragment_maps>", BUMP_GLSL);
   };
-  mat.customProgramCacheKey = () => "ch5-paramo";
+  mat.customProgramCacheKey = () => "ch5-paramo2";
   mat.needsUpdate = true;
   return mat;
 }
@@ -397,8 +452,8 @@ export function pichinchaLayer() {
       const ground = coverGround(site, SIZE, slopeTex(SIZE), { segments: 260, lift: LIFT });
       const patch = groundPatch(site, PATCH[0], PATCH[1], PATCH[2], slopeTex(PATCH[2], 0, { detail: true }), { segments: 200, lift: PLIFT });
       // Fine detail in the shader (no tiling), and the valley around out to the horizon.
-      paramoMaterial(ground.mesh.material);
-      paramoMaterial(patch.mesh.material);
+      paramoMaterial(ground.mesh.material, 3.6);
+      paramoMaterial(patch.mesh.material, 5.6);
       const far = farGround(site);
       api.far = far;
       // People and things stand on the patch surface (or on the terrain outside it).
@@ -476,9 +531,16 @@ export function pichinchaLayer() {
       const NF = 8000; // scattered over the rest of the patch
       const tuftMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
       // Both faces of a blade lit the same (three flips the normal on back faces).
+      // They shrink away from 160 to 300 m from the eye: far off they only made pale speckle.
       tuftMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          { vec4 io = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= 1.0 - smoothstep(160.0, 300.0, length(io.xyz)); }`,
+        );
         sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
       };
+      tuftMat.customProgramCacheKey = () => "ch5-tuft";
       const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, NF + NEAR.length * NT);
       const trailDist = (x, z) => {
         let d = Infinity;
@@ -563,6 +625,78 @@ export function pichinchaLayer() {
       bushes.receiveShadow = tufts.receiveShadow = true;
       site.root.add(bushes, tufts);
 
+      // Middle distance of the close views: bigger tussock clumps over the slope in front of each
+      // camera, out to ~400 m, so the ground there has relief and does not read as a painted sheet.
+      // They shrink away between 170 and 320 m from the eye (no shimmer in the wide views).
+      const MID_VIEWS = [[-242, -216, -100], [-56, 78, -148], [-421, 638, -150], [-315, 60, -60]];
+      const MID_N = 13000;
+      const midGeo = (() => {
+        const br = rng(91);
+        const P = [];
+        const N = [];
+        const K = [];
+        for (let k = 0; k < 14; k++) {
+          const a = br() * Math.PI * 2;
+          const lean = 0.2 + br() * 0.9;
+          const L = 0.28 + br() * 0.3;
+          const bx = Math.cos(a) * 0.12 * Math.sqrt(br());
+          const bz = Math.sin(a) * 0.12 * Math.sqrt(br());
+          const tx = bx + Math.cos(a) * Math.sin(lean) * L;
+          const tz = bz + Math.sin(a) * Math.sin(lean) * L;
+          const ty = Math.cos(lean) * L;
+          const px = -Math.sin(a) * 0.035;
+          const pz = Math.cos(a) * 0.035;
+          P.push(bx - px, 0, bz - pz, bx + px, 0, bz + pz, tx, ty, tz);
+          N.push(0, 1, 0, 0, 1, 0, Math.cos(a) * 0.3, 0.95, Math.sin(a) * 0.3);
+          const tip = 0.72 + br() * 0.2;
+          K.push(0.5, 0.55, 0.46, 0.5, 0.55, 0.46, tip, tip * 0.95, tip * 0.75);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+        g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+        g.setAttribute("color", new THREE.Float32BufferAttribute(K, 3));
+        return g;
+      })();
+      const midMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+      midMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          { vec4 io = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= 1.0 - smoothstep(170.0, 320.0, length(io.xyz)); }`,
+        );
+        sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
+      };
+      midMat.customProgramCacheKey = () => "ch5-midtuft";
+      const midTufts = new THREE.InstancedMesh(midGeo, midMat, MID_VIEWS.length * MID_N);
+      {
+        let k = 0;
+        for (const [cx, cz, bearing] of MID_VIEWS) {
+          const b = (bearing * Math.PI) / 180;
+          const fx = Math.sin(b);
+          const fz = -Math.cos(b);
+          for (let i = 0; i < MID_N; i++) {
+            let x, z;
+            for (;;) {
+              // Ahead of the view centre, spreading out with distance (the view widens).
+              const d = -40 + 440 * Math.pow(rand(), 0.8);
+              const lat = (rand() - 0.5) * 2 * (60 + Math.max(0, d) * 0.9);
+              x = cx + fx * d - fz * lat;
+              z = cz + fz * d + fx * lat;
+              if (trailDist(x, z) > 1.8) break;
+            }
+            const sc = 0.9 + rand() * 0.9;
+            q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * 6.28);
+            m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc * (0.9 + rand() * 0.4), sc * (0.6 + rand() * 0.5), sc));
+            midTufts.setMatrixAt(k, m);
+            midTufts.setColorAt(k, new THREE.Color().setHSL(0.11 + rand() * 0.06, 0.3 + rand() * 0.15, 0.17 + rand() * 0.09));
+            k++;
+          }
+        }
+      }
+      midTufts.frustumCulled = false;
+      midTufts.receiveShadow = true;
+      site.root.add(midTufts);
+
       // Seat instances on the terrain; hide those whose ground is not loaded yet.
       const seat = (mesh, off) => {
         const v = new THREE.Vector3();
@@ -579,6 +713,7 @@ export function pichinchaLayer() {
       };
       seat(bushes, 0);
       seat(tufts, 0);
+      seat(midTufts, 0);
       seat(stones, 0);
       // The coarse ground sinks under the detailed patch, so it never rises through it and hides
       // the lower half of the figures standing on the patch.
@@ -593,6 +728,7 @@ export function pichinchaLayer() {
         patch.drape();
         seat(bushes, -0.25);
         seat(tufts, -0.1);
+        seat(midTufts, -0.1);
         seat(stones, -0.06);
         far.drape();
       });

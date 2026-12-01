@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=2";
+import { runStory, off } from "/story.js?v=3";
 import { cajamarcaLayer, ORIGIN as CAJAMARCA } from "@scenes/cajamarca";
 import { quitoLayer, ORIGIN as QUITO } from "@scenes/quito";
 import { tiocajasLayer, ORIGIN as TIOCAJAS } from "@scenes/tiocajas";

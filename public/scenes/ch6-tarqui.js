@@ -78,98 +78,185 @@ const groundTex = () =>
   });
 
 // Outer ring of period ground, so the wider views never reach the modern fields and roads: 20 km
-// square, coarse (~10 m per texel), with a hole in the middle where the 3 km ground lies. Grass
-// and páramo tussock, native scrub, a few scattered fields and the road on to Cuenca and Girón.
-// All estimates: no 1829 description of the land use around the pass was found.
+// square, draped on a coarse grid (~83 m), with a hole in the middle where the 3 km ground lies.
+// Its colour is made in the shader from the position, at every scale the view needs (no texture to
+// blur): grass and páramo tussock, native scrub in clumps (more on the steep sides), bare earth on
+// the steepest ground, scattered small fields with furrows and hedged edges on the gentler, lower
+// ground, and the road on to Cuenca and Girón. The terrain relief is shaded a little stronger than
+// the coarse normals give, so ridges read in the wide views. All estimates: no 1829 description of
+// the land use around the pass was found.
 const OUTER = 20000;
-const outerTex = () =>
-  canvasTexture(2048, 2048, (g, w, h) => {
-    const r = rng(1830);
-    const k = w / OUTER;
-    const P = ([x, z]) => [(x + OUTER / 2) * k, (z + OUTER / 2) * k];
-    g.fillStyle = "#7a7c4c";
-    g.fillRect(0, 0, w, h);
-    const blot = (n, r0, r1, cols, a) => {
-      for (let i = 0; i < n; i++) {
-        const x = r() * w;
-        const y = r() * h;
-        const rad = r0 + r() * r1;
-        const c = cols[(r() * cols.length) | 0];
-        const grad = g.createRadialGradient(x, y, 0, x, y, rad);
-        grad.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${a})`);
-        grad.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
-        g.fillStyle = grad;
-        g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-      }
-    };
-    // Same tones as the inner ground, at a larger scale; straw-coloured pajonal patches.
-    blot(500, 30, 140, [[110, 112, 66], [96, 104, 58], [128, 120, 78], [86, 94, 54], [120, 108, 74]], 0.5);
-    blot(260, 20, 90, [[146, 132, 88], [138, 124, 80], [154, 140, 96]], 0.35);
-    // Scattered small fields (maize, wheat, fallow) on the gentler ground: irregular quadrilaterals.
-    for (let i = 0; i < 260; i++) {
-      const cx = r() * w;
-      const cy = r() * h;
-      const d = Math.hypot(cx - w / 2, cy - h / 2) / k;
-      if (d < 1300) continue;
-      const a = r() * Math.PI;
-      const fw = (60 + r() * 140) * k;
-      const fh = (40 + r() * 110) * k;
-      const c = [[132, 118, 70], [104, 112, 60], [118, 96, 66], [140, 128, 84]][(r() * 4) | 0];
-      g.save();
-      g.translate(cx, cy);
-      g.rotate(a);
-      g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},0.55)`;
-      g.beginPath();
-      g.moveTo(-fw / 2 + r() * 2, -fh / 2);
-      g.lineTo(fw / 2, -fh / 2 + r() * 2);
-      g.lineTo(fw / 2 - r() * 2, fh / 2);
-      g.lineTo(-fw / 2, fh / 2 - r() * 2);
-      g.closePath();
-      g.fill();
-      // Furrows.
-      g.strokeStyle = `rgba(${c[0] - 30},${c[1] - 30},${c[2] - 20},0.25)`;
-      g.lineWidth = 0.6;
-      for (let y = -fh / 2; y < fh / 2; y += 1.6) {
-        g.beginPath();
-        g.moveTo(-fw / 2, y);
-        g.lineTo(fw / 2, y);
-        g.stroke();
-      }
-      g.restore();
+const OUTER_ROAD = [[5200, -5600], [3200, -3300], [1300, -1400], ...ROAD, [-1500, 2100], [-2300, 3300], [-3000, 5200]];
+const OUTER_GLSL = /* glsl */ `
+varying vec3 vP3;
+varying vec3 vN3;
+uniform vec2 uRoad[${OUTER_ROAD.length}];
+float oHash(vec2 c) {
+  uvec2 q = uvec2(ivec2(floor(c)) + ivec2(1048576));
+  q *= uvec2(1597334673u, 3812015801u);
+  uint n = (q.x ^ q.y) * 1597334673u;
+  return float(n) * (1.0 / 4294967295.0);
+}
+float oNoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(oHash(i), oHash(i + vec2(1, 0)), u.x), mix(oHash(i + vec2(0, 1)), oHash(i + vec2(1, 1)), u.x), u.y);
+}
+float oFbm(vec2 p) {
+  float s = 0.0, a = 0.5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 4; i++) { s += a * oNoise(p); p = m * p + 7.1; a *= 0.5; }
+  return s / 0.9375;
+}
+vec3 oLin(vec3 c) { return pow(c, vec3(2.2)); }
+float oSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+// Antialiased band of half width hw at distance d, tending to its mean cover when the pixel is wide.
+float oBand(float d, float hw, float w, float cell) {
+  float b = 1.0 - smoothstep(hw - w * 0.5, hw + w * 0.5, d);
+  return mix(b, min(1.0, 2.0 * hw / cell), smoothstep(hw * 2.0, hw * 10.0, w));
+}
+vec3 outerGround(vec3 p3, vec3 n) {
+  vec2 p = p3.xz;
+  n = normalize(n);
+  float w = length(fwidth(p3));
+  float r = length(p);
+  float slope = clamp((1.0 - n.y) * 3.2, 0.0, 1.0); // 0 flat, 1 from about 47°
+  float flat_ = smoothstep(0.88, 0.95, n.y);
+  float low = 1.0 - smoothstep(330.0, 450.0, p3.y); // below the páramo (vertex colours tint that)
+  float aL = 1.0 - smoothstep(80.0, 260.0, w);
+  float aM = 1.0 - smoothstep(10.0, 40.0, w);
+  float aS = 1.0 - smoothstep(1.5, 6.0, w);
+  float aF = 1.0 - smoothstep(0.3, 1.2, w);
+  float nL = mix(0.5, oFbm(p * 0.0011), aL);
+  float nM = mix(0.5, oFbm(p * 0.011 + 3.0), aM);
+  float nS = mix(0.5, oFbm(p * 0.085 + 7.0), aS);
+  float nF = mix(0.5, oNoise(p * 0.8 + 11.0), aF);
+  // Grass and tussock: the same mean as the painted inner ground (#7a7c4c), varied at every scale.
+  vec3 col = mix(oLin(vec3(0.44, 0.47, 0.27)), oLin(vec3(0.52, 0.5, 0.31)), smoothstep(0.3, 0.7, nL * 0.6 + nM * 0.4));
+  col *= (0.85 + 0.3 * nL) * (0.76 + 0.48 * nM) * (0.84 + 0.32 * nS) * (0.9 + 0.2 * nF);
+  // Straw-coloured pajonal patches.
+  float paj = smoothstep(0.55, 0.7, nM * 0.6 + nS * 0.4 + (1.0 - low) * 0.12);
+  col = mix(col, oLin(vec3(0.6, 0.55, 0.36)) * (0.85 + 0.3 * nF), paj * 0.6);
+  // Scrub (chilca, quishuar) in clumps, more on the steep sides; its dark crowns stand out.
+  float sc = smoothstep(0.6, 0.68, nM * 0.45 + nS * 0.4 + nL * 0.15 + slope * 0.22);
+  col = mix(col, oLin(vec3(0.19, 0.24, 0.13)) * (0.75 + 0.5 * nF), sc * 0.85);
+  // Bare earth and slips on the steepest ground.
+  float er = smoothstep(0.62, 0.95, slope + (nS - 0.5) * 0.6);
+  col = mix(col, oLin(vec3(0.46, 0.38, 0.28)) * (0.85 + 0.3 * nF), er * 0.45);
+  // Small fields on the gentler, lower ground, in clusters, away from the fighting ground.
+  float zone = smoothstep(0.54, 0.62, oFbm(p * 0.0005 + 21.0)) * flat_ * low * smoothstep(1500.0, 2300.0, r);
+  if (zone > 0.0) {
+    float ang = (oFbm(p * 0.0003) - 0.5) * 2.0 + 0.6;
+    vec2 q = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * p;
+    float rowH = 45.0 + 50.0 * oHash(vec2(floor(q.y / 95.0), 5.0));
+    float row = floor(q.y / rowH);
+    float cw = 55.0 + 90.0 * oHash(vec2(row, 7.0));
+    float off = oHash(vec2(row, 3.0)) * cw;
+    vec2 id = vec2(floor((q.x + off) / cw), row);
+    vec2 f = vec2(fract((q.x + off) / cw) * cw, fract(q.y / rowH) * rowH);
+    float edge = min(min(f.x, cw - f.x), min(f.y, rowH - f.y));
+    float k = oHash(id + vec2(91.0, 17.0));
+    if (k < 0.8) {
+      // Pasture, wheat or barley, maize, fallow, freshly ploughed.
+      float j = oHash(id + 3.0);
+      vec3 fc = j < 0.3 ? oLin(vec3(0.42, 0.47, 0.27)) : j < 0.55 ? oLin(vec3(0.63, 0.57, 0.36)) : j < 0.72 ? oLin(vec3(0.33, 0.4, 0.21)) : j < 0.87 ? oLin(vec3(0.5, 0.45, 0.33)) : oLin(vec3(0.42, 0.32, 0.23));
+      fc *= 0.88 + 0.24 * oHash(id + 5.0);
+      // Furrows or crop rows along each field (some turned across).
+      float fa = 1.0 - smoothstep(0.25, 1.0, w);
+      float along = oHash(id + 8.0) < 0.5 ? f.y : f.x;
+      float fur = 0.5 + 0.5 * sin(along * 6.2832 / (j < 0.72 && j > 0.55 ? 0.9 : 1.4));
+      fc *= mix(1.0, 0.82 + 0.3 * fur, fa * step(0.3, j));
+      fc *= 0.9 + 0.2 * nS;
+      // Hedges of shrubs and cabuya on the edges, with gaps; a trodden lindero inside them.
+      float hedge = oBand(edge, 1.6, w, min(cw, rowH)) * step(0.25, oNoise(q * 0.04 + id));
+      float lind = oBand(abs(edge - 2.6), 0.6, w, min(cw, rowH)) * (1.0 - smoothstep(2.0, 8.0, w));
+      fc = mix(fc, oLin(vec3(0.52, 0.45, 0.33)), lind * 0.5);
+      fc = mix(fc, oLin(vec3(0.17, 0.22, 0.12)) * (0.8 + 0.4 * nF), hedge * 0.9);
+      col = mix(col, fc, zone);
     }
-    // Scrub (chilca, quishuar) as dark dots, denser in clumps.
-    for (let i = 0; i < 70; i++) {
-      const cx = r() * w;
-      const cy = r() * h;
-      const n = 20 + r() * 120;
-      const rad = 6 + r() * 30;
-      for (let j = 0; j < n; j++) {
-        const a = r() * Math.PI * 2;
-        const d = Math.sqrt(r()) * rad;
-        g.fillStyle = `hsla(${85 + r() * 30}, ${25 + r() * 15}%, ${16 + r() * 12}%, 0.8)`;
-        g.beginPath();
-        g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 0.6 + r() * 0.9, 0, Math.PI * 2);
-        g.fill();
-      }
+  }
+  // The road: a muddy track, thinner than its painted line used to be.
+  float rd = 1e9;
+  for (int i = 0; i < ${OUTER_ROAD.length - 1}; i++) rd = min(rd, oSeg(p, uRoad[i], uRoad[i + 1]));
+  rd += (oNoise(p * 0.05) - 0.5) * 2.0;
+  float road = oBand(rd, 2.2, w, 60.0) * (1.0 - smoothstep(40.0, 120.0, w));
+  col = mix(col, oLin(vec3(0.44, 0.36, 0.27)), road * 0.9);
+  // Seamless with the painted inner ground: its plain mean colour where the two overlap.
+  return mix(oLin(vec3(0.478, 0.486, 0.298)) * (0.9 + 0.2 * nM), col, smoothstep(1250.0, 1900.0, r));
+}
+`;
+
+// The outer ring's grid: lines 30 m apart out to 3.2 km (the 1.5-3 km band the wide views look
+// across), opening out to 260 m toward the edge; no triangles inside the 1 km hole. Each vertex
+// keeps half its cell size, for the drape's samples.
+function outerGeometry() {
+  const half = [0];
+  for (let x = 0, step = 30; x < OUTER / 2; ) {
+    if (x >= 3200) step = Math.min(260, step * 1.06);
+    x = Math.min(OUTER / 2, x + step);
+    half.push(x);
+  }
+  const xs = [...half.slice(1).reverse().map((v) => -v), ...half];
+  const n = xs.length;
+  const P = new Float32Array(n * n * 3);
+  const UV = new Float32Array(n * n * 2);
+  const hs = new Float32Array(n * n);
+  const cell = (i) => Math.max(xs[Math.min(n - 1, i + 1)] - xs[i], xs[i] - xs[Math.max(0, i - 1)]) / 2;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const k = j * n + i;
+      P[k * 3] = xs[i];
+      P[k * 3 + 2] = xs[j];
+      UV[k * 2] = xs[i] / OUTER + 0.5;
+      UV[k * 2 + 1] = 0.5 - xs[j] / OUTER;
+      hs[k] = Math.max(cell(i), cell(j));
     }
-    for (let i = 0; i < 9000; i++) {
-      g.fillStyle = `hsla(${85 + r() * 30}, 25%, ${18 + r() * 12}%, 0.6)`;
-      g.fillRect(r() * w, r() * h, 1, 1);
+  const idx = [];
+  for (let j = 0; j < n - 1; j++)
+    for (let i = 0; i < n - 1; i++) {
+      if (Math.max(Math.abs(xs[i]), Math.abs(xs[i + 1])) < 700 && Math.max(Math.abs(xs[j]), Math.abs(xs[j + 1])) < 700) continue;
+      const a = j * n + i;
+      idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
     }
-    // Fine grain.
-    for (let i = 0; i < 200000; i++) {
-      g.fillStyle = `hsla(${50 + r() * 30}, ${20 + r() * 20}%, ${24 + r() * 30}%, 0.18)`;
-      g.fillRect(r() * w, r() * h, 1, 1);
-    }
-    // The road on toward Cuenca (north-east) and Girón (south-west), approximate.
-    const road = [[5200, -5600], [3200, -3300], [1300, -1400], ...ROAD, [-1500, 2100], [-2300, 3300], [-3000, 5200]];
-    g.strokeStyle = "rgba(112,92,68,0.85)";
-    g.lineWidth = 1.4;
-    g.lineJoin = "round";
-    g.beginPath();
-    road.map(P).forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p)));
-    g.stroke();
-  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(P, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * n * 3), 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(UV, 2));
+  geo.setIndex(idx);
+  geo.userData.hs = hs;
+  geo.userData.n = n;
+  return geo;
+}
+
+function outerMaterial(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uRoad = { value: OUTER_ROAD.map(([x, z]) => new THREE.Vector2(x, z)) };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vP3;\nvarying vec3 vN3;\nvarying vec3 vNEx;")
+      // Pull each vertex toward the eye along its own ray (same place on screen, nearer in depth
+      // by ~6e-6 × distance²), so the coarse cells never sink under finer terrain between vertices.
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\n{ float dd = length(mvPosition.xyz); mvPosition.xyz *= 1.0 - clamp(6e-6 * dd, 0.0, 0.3); gl_Position = projectionMatrix * mvPosition; }",
+      )
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvP3 = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvN3 = objectNormal;\nvNEx = normalMatrix * normalize(vec3(objectNormal.x * 1.45, objectNormal.y, objectNormal.z * 1.45));",
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vNEx;\n" + OUTER_GLSL)
+      .replace("#include <map_fragment>", "diffuseColor.rgb *= outerGround(vP3, vN3);")
+      // Relief: the coarse normals tilted ~1.45× steeper, so ridges and valleys read in 3D.
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        normal = normalize(vNEx);`,
+      );
+  };
+  mat.customProgramCacheKey = () => "ch6-outer";
+  mat.needsUpdate = true;
+  return mat;
+}
 
 // Radial alpha: 0 inside r0, 1 from r1 to r2, 0 at r3 (fractions of the half size).
 const ringAlpha = (r0, r1, r2, r3) =>
@@ -563,34 +650,78 @@ export function tarquiLayer() {
       const ground = drapedGround(site, SIZE, groundTex(), { segments: 220, lift: 1.8 });
       // Inner ground: opaque out to ~1,320 m, fading out by 1,500 m into the outer ring.
       ground.mesh.material.alphaMap = ringAlpha(0, 0.001, 0.88, 1);
-      // Outer ring: starts under the inner fade (from ~1,200 m), out to ~8.8 km, then fades. Lifted a
-      // little more with distance, so coarse cells never let ridges of the modern ground poke through.
+      // Outer ring: starts well under the inner ground (from ~800 m: where the inner ground's far edge
+      // is lost under the terrain at grazing angles, the ring shows instead of the modern map), out to
+      // ~8.8 km, then fades. Lifted a little more with distance, so coarse cells never let ridges of
+      // the modern ground poke through.
       const outer = new THREE.Mesh(
-        new THREE.PlaneGeometry(OUTER, OUTER, 240, 240).rotateX(-Math.PI / 2),
-        new THREE.MeshStandardMaterial({ map: outerTex(), alphaMap: ringAlpha(0.12, 0.14, 0.88, 0.99), transparent: true, alphaTest: 0.02, roughness: 1, vertexColors: true }),
+        outerGeometry(),
+        outerMaterial(new THREE.MeshStandardMaterial({ alphaMap: ringAlpha(0.08, 0.1, 0.88, 0.99), transparent: true, alphaTest: 0.02, roughness: 1, vertexColors: true })),
       );
       outer.receiveShadow = true;
       outer.renderOrder = -3;
       site.root.add(outer);
+      // Re-drape the outer ring only when the terrain under it changed (finer tiles arrived): a
+      // cheap probe of ~400 points first, the full drape (~0.5 s) only when it differs.
+      let outerSig = null;
+      let outerOkLast = false;
       const outerDrape = () => {
         const geo = outer.geometry;
         const pos = geo.attributes.position;
+        let sig = 0;
+        for (let i = 0; i < pos.count; i += 233) sig += site.groundAt(pos.getX(i), pos.getZ(i)) ?? 1e5;
+        if (sig === outerSig) return outerOkLast;
+        outerSig = sig;
+        const t0 = performance.now();
         if (!geo.attributes.color) geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
         const col = geo.attributes.color;
-        const hs = OUTER / 240 / 2;
+        const HS = geo.userData.hs;
+        const n = geo.userData.n;
+        const ys = new Float32Array(pos.count).fill(NaN);
         let ok = true;
+        let miss = 0;
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i);
           const z = pos.getZ(i);
+          // Inside the hole: never drawn.
+          if (Math.max(Math.abs(x), Math.abs(z)) < 650) continue;
           let m = -Infinity;
-          const d = Math.hypot(x, z);
+          const hs = HS[i];
           for (const [dx, dz] of [[0, 0], [hs, hs], [-hs, hs], [hs, -hs], [-hs, -hs]]) {
             const y = site.groundAt(x + dx, z + dz);
             if (y == null) ok = false;
             else if (y > m) m = y;
           }
-          if (m === -Infinity) m = 0;
-          pos.setY(i, m + 1.0 + Math.max(0, d - 1200) * 0.008);
+          if (m === -Infinity) miss++;
+          else ys[i] = m;
+        }
+        // Terrain not loaded there yet: fill from the neighbours, else sink it out of sight (never
+        // a flat sheet at the pass's height).
+        for (let pass = 0; pass < 6 && miss; pass++) {
+          miss = 0;
+          for (let i = 0; i < pos.count; i++) {
+            if (!Number.isNaN(ys[i]) || Math.max(Math.abs(pos.getX(i)), Math.abs(pos.getZ(i))) < 650) continue;
+            const a = i % n;
+            const b = (i / n) | 0;
+            let s = 0;
+            let c = 0;
+            for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const aa = a + da;
+              const bb = b + db;
+              if (aa < 0 || bb < 0 || aa >= n || bb >= n) continue;
+              const y = ys[bb * n + aa];
+              if (!Number.isNaN(y)) (s += y), c++;
+            }
+            if (c) ys[i] = s / c;
+            else miss++;
+          }
+        }
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          if (Math.max(Math.abs(x), Math.abs(z)) < 650) continue;
+          const m = Number.isNaN(ys[i]) ? -3000 : ys[i];
+          pos.setY(i, m + 1.0 + Math.max(0, Math.hypot(x, z) - 1200) * 0.004);
           // Higher ground turns to straw-coloured páramo (from ~+500 m over the pass, ~3,200 m).
           const t = THREE.MathUtils.clamp((m - 450) / 250, 0, 1);
           col.setXYZ(i, 1 + t * 0.22, 1 + t * 0.12, 1 - t * 0.05);
@@ -598,6 +729,8 @@ export function tarquiLayer() {
         pos.needsUpdate = true;
         col.needsUpdate = true;
         geo.computeVertexNormals();
+        api.outerMs = performance.now() - t0;
+        outerOkLast = ok;
         return ok;
       };
       const mainDrape = maxDrape(site, ground, SIZE / 220, 1.8);
@@ -608,13 +741,12 @@ export function tarquiLayer() {
       ground.mesh.renderOrder = -2;
       detail.mesh.renderOrder = -1;
       const detailDrape = maxDrape(site, detail, SIZE / 220, 2.0);
-      // The outer ring is costly (~0.3 s): drape it until every sample was there, then twice more for
-      // finer tiles, not on every camera move.
-      let outerOk = 0;
+      // The outer ring re-drapes itself only when its terrain changed (see outerDrape).
+      let outerOk = false;
       const groundDrape = () => {
         const ok = mainDrape() & detailDrape();
-        if (outerOk < 3) outerOk = outerDrape() ? outerOk + 1 : 0;
-        return ok && outerOk > 0;
+        outerOk = outerDrape() || outerOk;
+        return ok && outerOk;
       };
       const mainAt = surfaceOf(ground.mesh, SIZE, 220);
       const detailAt = surfaceOf(detail.mesh, DETAIL[2], 100, DETAIL[0], DETAIL[1]);
@@ -909,6 +1041,10 @@ export function tarquiLayer() {
         const melee = (c, i, spread, speed, delay) => c.moveTo(i, px + (rand() - 0.5) * spread, pz + (rand() - 0.5) * spread, speed, delay);
         for (let i = 0; i < 100; i++) melee(C.cedeno, i, 38, 6 + rand() * 2, rand() * 0.8);
         for (let i = 0; i < 120; i++) melee(C.husares, i, 42, 7 + rand() * 2, rand() * 0.8);
+        // Lances lowered for the charge; in the mêlée each rider thrusts in his own time.
+        C.cedeno.action.fill(5);
+        C.husares.action.fill(5);
+        for (const c of [C.cedeno, C.husares]) for (let i = 0; i < c.count; i++) later(2.5 + ((i * 37) % 23) * 0.15, () => (c.action[i] = 3));
         // Keep the mêlée moving: riders wheel and close again every few seconds.
         for (let t = 7; t < 34; t += 3) later(t, () => {
           for (let i = 0; i < 100; i++) if (!C.cedeno.fallen[i] && rand() < 0.6) melee(C.cedeno, i, 42, 2.5 + rand() * 2, rand() * 2);
@@ -921,6 +1057,9 @@ export function tarquiLayer() {
         for (let i = 0; i < 100; i++) if (i > 6) later(6 + rand() * 26, () => stop(C.cedeno, i));
         for (let i = 0; i < 120; i++) if (rand() < 0.2) later(6 + rand() * 26, () => stop(C.husares, i));
         later(34, () => {
+          // Riding off and re-forming: lances back upright.
+          C.husares.action.fill(0);
+          C.cedeno.action.fill(0);
           for (let i = 0; i < 120; i++) if (!C.husares.fallen[i]) C.husares.moveTo(i, -330 + (rand() - 0.5) * 50, 560 + (rand() - 0.5) * 30, 3.5, rand());
           for (let i = 0; i < 7; i++) C.cedeno.moveTo(i, 0 + rand() * 30, 0 + rand() * 20, 5, 0);
         });

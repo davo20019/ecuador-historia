@@ -4,7 +4,7 @@
 // Peruvian armies of the 1820s; see /capitulo-6/fuentes.
 import * as THREE from "three";
 import { canvasTexture, rng, billboard, faceCamera } from "@scenes/engine";
-import { at, cyl, sph, cap, merge, bar, lathe, clothTexture } from "@scenes/figures";
+import { at, cyl, sph, cap, merge, bar, lathe, clothTexture, faceGeo, beardVariants, variant, hairColor } from "@scenes/figures";
 
 // ---- Textures --------------------------------------------------------------
 
@@ -212,12 +212,20 @@ const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
 const cloth = () => std({ map: clothTexture(), roughness: 0.9 });
 const metal = () => std({ color: 0x9da3aa, metalness: 0.85, roughness: 0.35 });
 
+// Head with brow, nose and ears; hair with per-figure facial hair (the 1820s: many clean-shaven,
+// sideburns common, some moustaches; estimates from portraits of the period); eyes and mouth.
+const FACE = { r: [0.1, 0.115, 0.1], jaw: false };
 const head = () => ({
-  geo: merge([at(cyl(0.045, 0.05, 0.1, 5), 0, 1.47, 0), at(sph(0.1, 6, 4), 0, 1.57, 0.005, 0, 0, 0, 1, 1.15, 1)]),
+  geo: merge([at(cyl(0.045, 0.05, 0.1, 5), 0, 1.47, 0), at(sph(0.1, 6, 4), 0, 1.57, 0.005, 0, 0, 0, 1, 1.15, 1), ...faceGeo(1.57, 0.005, { ...FACE, nose: true }).skin]),
   mat: std({ color: 0xffffff, roughness: 0.7 }),
   skin: true,
 });
-const hair = () => ({ geo: merge([at(cap(0.104), 0, 1.6, -0.012)]), mat: std({ color: 0x1b140f, roughness: 0.95 }) });
+const hair = (styles = ["", "", "sideburns", "mutton", "moustache"]) => ({
+  geo: merge([at(cap(0.104), 0, 1.6, -0.012), ...beardVariants(1.57, 0.005, styles, FACE)]),
+  mat: std({ color: 0xffffff, roughness: 0.95 }),
+  color: hairColor,
+});
+const face = () => ({ geo: merge(faceGeo(1.57, 0.005, FACE).dark), mat: std({ color: 0x1c120d, roughness: 0.6 }) });
 
 /**
  * Infantryman of the 1820s: short-tailed coatee, white crossbelts, trousers, shako, musket with bayonet.
@@ -264,6 +272,7 @@ export function soldierParts({ pose = "shoulder", hat = "shako" } = {}) {
     { geo: merge(musket.barrel), mat: metal() },
     head(),
     hair(),
+    face(),
   ];
 }
 
@@ -339,8 +348,14 @@ const riderHead = (y) => [
   at(sph(0.098, 7, 5), 0, y, 0.0, 0, 0, 0, 0.9, 1.08, 1.0),
   at(sph(0.066, 5, 3), 0, y - 0.058, 0.035, 0, 0, 0, 0.92, 0.8, 1.0),
   at(new THREE.ConeGeometry(0.019, 0.045, 4), 0, y - 0.012, 0.1, Math.PI / 2, Math.PI / 4, 0),
+  ...faceGeo(y, 0).skin,
 ];
-const riderHair = (y) => [at(cap(0.103), 0, y + 0.006, -0.008, 0, 0, 0, 0.92, 1.04, 1.04)];
+// Hair, with curls at the temples on some (the romantic fashion), and per-rider facial hair.
+const riderHair = (y, styles) => [
+  at(cap(0.103), 0, y + 0.006, -0.008, 0, 0, 0, 0.92, 1.04, 1.04),
+  ...variant([-1, 1].map((s) => at(sph(1, 4, 2), s * 0.078, y + 0.02, 0.045, 0, 0, 0, 0.022, 0.032, 0.03)), 1, 1, 2),
+  ...beardVariants(y, 0, styles),
+];
 // Seated rider: coat body and sleeves, thighs astride, boots; hands from `hands` [left, right].
 // rightElbow lets the right arm reach a lance or a raised sword.
 function riderGeo(hands, rightElbow) {
@@ -362,13 +377,20 @@ function riderGeo(hands, rightElbow) {
 }
 
 // Horse and rider. tint: coat colour; tint2: the rider's uniform. hat: "shako" | "bicorne" | "tophat";
-// lance: a lance held forward in the right hand (lancers); sabre: a sabre in its scabbard at the left hip.
-export function riderParts({ hat = "shako", lance = false, sabre = true } = {}) {
+// lance: a lance (lancers), carried upright with its butt in the bucket by the right stirrup; Crowd
+// action 5 lowers it to the charge, 3 thrusts with it. sabre: a sabre in its scabbard at the left
+// hip; drawn: a sabre in the right hand (action 1 cuts with it).
+// Part order: 0 horse (tint), 1 mane/tail/hooves, 2 rider's coat (tint2), 3 skin, 4 hat and boots,
+// 5 steel, 6 tack; 7 saddle cloth (tint2), 8 hair and facial hair, 9 eyes and mouth.
+export function riderParts({ hat = "shako", lance = false, sabre = true, drawn = false } = {}) {
   const HY = 2.14; // rider's skull centre
   const lh = [-0.12, 1.66, 0.34];
-  const rh = lance ? [0.28, 1.8, 0.3] : [0.13, 1.66, 0.34];
+  const d = new THREE.Vector3(0.01, 1, 0.14).normalize();
+  const B = new THREE.Vector3(0.33, 1.0, 0.24);
+  const L = (t) => B.clone().addScaledVector(d, t).toArray();
+  const rh = lance ? L(0.8) : drawn ? [0.26, 1.93, 0.24] : [0.13, 1.66, 0.34];
   const { coat, dark, tack } = horseGeo(lh);
-  const rider = riderGeo([lh, rh], lance ? [0.27, 1.72, 0.0] : null);
+  const rider = riderGeo([lh, rh], lance ? [0.3, 1.7, 0.08] : drawn ? [0.27, 1.8, 0.06] : null);
   const hatGeo =
     hat === "bicorne"
       ? // Worn crosswise ("en bataille"), as in the portraits of the period.
@@ -377,21 +399,22 @@ export function riderParts({ hat = "shako", lance = false, sabre = true } = {}) 
         ? [at(cyl(0.09, 0.1, 0.2, 7), 0, HY + 0.17, -0.005), at(cyl(0.16, 0.16, 0.012, 8), 0, HY + 0.07, -0.005)]
         : [at(cyl(0.118, 0.104, 0.2, 7), 0, HY + 0.14, -0.005), at(new THREE.BoxGeometry(0.2, 0.015, 0.09), 0, HY + 0.05, 0.1, 0.25), at(sph(0.03, 5, 4), 0, HY + 0.27, 0.09, 0, 0, 0, 1, 1.8, 1)];
   const steel = [at(new THREE.BoxGeometry(0.01, 0.01, 0.01), 0, 1.1, 0)];
-  if (lance) {
-    // About 3.2 m, carried forward and up (couched for the charge); butt behind the hand.
-    const d = new THREE.Vector3(0.005, 0.45, 0.89).normalize();
-    const p = (t) => [rh[0] + d.x * t, rh[1] + d.y * t, rh[2] + d.z * t];
-    steel.push(bar(p(-1.0), p(2.2), 0.017, 0.014, 5), at(new THREE.ConeGeometry(0.024, 0.22, 4), ...p(2.3), Math.atan2(d.z, d.y), 0, 0));
-  }
+  // About 3.2 m with its point.
+  if (lance) steel.push(bar(L(0), L(3.0), 0.017, 0.014, 5), at(new THREE.ConeGeometry(0.024, 0.22, 4), ...L(3.1), Math.atan2(d.z, d.y), 0, 0));
+  if (drawn) steel.push(bar(rh, [0.32, 2.42, 0.78], 0.012, 0.004, 4));
   if (sabre) steel.push(bar([-0.2, 1.62, -0.04], [-0.3, 1.0, -0.38], 0.02, 0.016, 4));
+  const beards = hat === "shako" ? ["", "sideburns", "mutton", "moustache"] : ["", "", "sideburns", "mutton", "moustache"];
   return [
     { geo: merge(coat), mat: std({ map: horseCoatTex(), roughness: 0.6 }), tint: true },
     { geo: merge(dark), mat: std({ color: 0x15100c, roughness: 0.8 }) },
-    { geo: merge([...rider.body, ...rider.legs, ...shabraque()]), mat: cloth(), tint2: true },
-    { geo: merge([...riderHead(HY), ...rider.skin]), mat: std({ color: 0xffffff, roughness: 0.7 }), skin: true },
-    { geo: merge([...hatGeo, ...rider.boots, ...riderHair(HY)]), mat: std({ color: 0x15120e, roughness: 0.6 }) },
-    { geo: merge(steel), mat: metal() },
+    { geo: merge([...rider.body, ...rider.legs]), mat: cloth(), tint2: true, rider: true },
+    { geo: merge([...riderHead(HY), ...rider.skin]), mat: std({ color: 0xffffff, roughness: 0.7 }), skin: true, rider: true },
+    { geo: merge([...hatGeo, ...rider.boots]), mat: std({ color: 0x15120e, roughness: 0.6 }), rider: true },
+    { geo: merge(steel), mat: metal(), rider: true },
     { geo: merge(tack), mat: std({ color: 0x3a2314, roughness: 0.65, side: THREE.DoubleSide }) },
+    { geo: merge(shabraque()), mat: cloth(), tint2: true },
+    { geo: merge(riderHair(HY, beards)), mat: std({ color: 0xffffff, roughness: 0.9 }), color: hairColor, rider: true },
+    { geo: merge(faceGeo(HY, 0).dark), mat: std({ color: 0x1c120d, roughness: 0.6 }), rider: true },
   ];
 }
 
@@ -415,6 +438,7 @@ export function manParts({ poncho = false } = {}) {
     { geo: merge([at(new THREE.BoxGeometry(0.16, 0.08, 0.04), 0, 1.43, 0.09)]), mat: std({ color: 0xf2efe6 }) },
     head(),
     hair(),
+    face(),
   ];
 }
 
@@ -427,7 +451,12 @@ export function womanParts() {
       mat: cloth(),
       tint2: true,
     },
-    { geo: merge([at(cyl(0.045, 0.05, 0.1, 5), 0, 1.44, 0.02), at(sph(0.095, 6, 4), 0, 1.54, 0.03, 0, 0, 0, 1, 1.15, 1)]), mat: std({ color: 0xffffff, roughness: 0.7 }), skin: true },
+    {
+      geo: merge([at(cyl(0.045, 0.05, 0.1, 5), 0, 1.44, 0.02), at(sph(0.095, 6, 4), 0, 1.54, 0.03, 0, 0, 0, 1, 1.15, 1), ...faceGeo(1.54, 0.03, { r: [0.095, 0.109, 0.095], jaw: false, nose: true }).skin]),
+      mat: std({ color: 0xffffff, roughness: 0.7 }),
+      skin: true,
+    },
+    { geo: merge(faceGeo(1.54, 0.03, { r: [0.095, 0.109, 0.095], jaw: false }).dark), mat: std({ color: 0x1c120d, roughness: 0.6 }) },
   ];
 }
 

@@ -5,7 +5,7 @@
 // maces, spears, small shields; Cañari long hair and hoop crown per Cieza); who carried what here is an estimate.
 import * as THREE from "three";
 import { SiteLayer, canvasTexture, rng, addSun } from "@scenes/engine";
-import { Crowd, at, cyl, sph, cap, merge } from "@scenes/figures";
+import { Crowd, at, cyl, sph, cap, merge, faceGeo, beardVariants, hairColor } from "@scenes/figures";
 
 // The Tiocajas pass, approximate.
 export const ORIGIN = [-78.735, -1.97];
@@ -176,7 +176,11 @@ function spaniardParts() {
   coat.push(at(cyl(0.2, 0.17, 0.26, 9), 0, 0.8, 0, 0, 0, 0, 1, 1, 0.85)); // breeches
   coat.push(at(cyl(0.17, 0.15, 0.5, 9), 0, 1.15, 0, 0, 0, 0, 1, 1, 0.78), at(cyl(0.08, 0.17, 0.08, 9), 0, 1.42, 0, 0, 0, 0, 1, 1, 0.8));
   skin.push(at(cyl(0.045, 0.05, 0.08, 6), 0, 1.48, 0), at(sph(0.095, 8, 6), 0, 1.57, 0.005, 0, 0, 0, 1, 1.12, 1));
-  dark.push(at(sph(0.07, 6, 4), 0, 1.51, 0.04, 0, 0, 0, 1, 0.9, 0.8)); // beard
+  // Face, and a beard per man (full, pointed or short; a few only a moustache).
+  const TF = { r: [0.095, 0.106, 0.095], jaw: false };
+  skin.push(...faceGeo(1.57, 0.005, { ...TF, nose: true }).skin);
+  const face = faceGeo(1.57, 0.005, TF).dark;
+  const beard = beardVariants(1.57, 0.005, ["full", "full", "spade", "short", "goatee", "moustache"], TF);
   // Sword arm raised, shield arm forward.
   coat.push(...limb([0.2, 1.38, 0], [0.32, 1.56, -0.04], [0.27, 1.8, 0.06], 0.042), ...limb([-0.2, 1.38, 0], [-0.27, 1.2, 0.16], [-0.18, 1.22, 0.3], 0.042));
   metal.push(bar([0.27, 1.82, 0.06], [0.2, 2.62, -0.22], 0.014, 0.006, 4), box(0.2, 0.025, 0.025, 0.27, 1.8, 0.06, 0, 0, 0.3));
@@ -189,6 +193,8 @@ function spaniardParts() {
     { geo: merge(dark), mat: leather() },
     { geo: merge(metal), mat: steel() },
     { geo: merge(shield), mat: new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: 0.7, metalness: 0.15 }) },
+    { geo: merge(beard), mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), color: hairColor },
+    { geo: merge(face), mat: new THREE.MeshStandardMaterial({ color: 0x1c120d, roughness: 0.6 }) },
   ];
 }
 
@@ -218,11 +224,12 @@ function horsemanParts() {
   tack.push(at(cyl(0.34, 0.34, 0.07, 8), 0, 1.58, -0.05, 0, 0, 0, 0.72, 1, 1.05), box(0.5, 0.02, 0.62, 0, 1.55, -0.05), bar([0, 1.8, 1.3], [-0.2, 1.62, 0.6], 0.008), bar([0, 1.8, 1.3], [0.2, 1.62, 0.6], 0.008));
   // Rider.
   hose.push(...limb([-0.12, 1.66, -0.02], [-0.3, 1.58, 0.25], [-0.3, 1.18, 0.18], 0.06), ...limb([0.12, 1.66, -0.02], [0.3, 1.58, 0.25], [0.3, 1.18, 0.18], 0.06));
-  dark.push(box(0.11, 0.3, 0.13, -0.3, 1.18, 0.2), box(0.11, 0.3, 0.13, 0.3, 1.18, 0.2));
+  const boots = [box(0.11, 0.3, 0.13, -0.3, 1.18, 0.2), box(0.11, 0.3, 0.13, 0.3, 1.18, 0.2)];
   rider.push(at(cyl(0.16, 0.17, 0.52, 8), 0, 1.92, -0.05, 0.12, 0, 0, 1, 1, 0.8), at(cyl(0.08, 0.16, 0.08, 8), 0, 2.2, -0.02, 0.12, 0, 0, 1, 1, 0.8));
   rider.push(...limb([0.2, 2.15, -0.02], [0.28, 1.92, -0.15], [0.26, 1.95, 0.12], 0.042), ...limb([-0.2, 2.15, -0.02], [-0.25, 1.95, 0.15], [-0.12, 1.85, 0.35], 0.042));
-  skin.push(at(sph(0.095, 8, 6), 0, 2.36, 0.02, 0, 0, 0, 1, 1.12, 1));
-  dark.push(at(sph(0.07, 6, 4), 0, 2.3, 0.06, 0, 0, 0, 1, 0.9, 0.8));
+  const TF = { r: [0.095, 0.106, 0.095], jaw: false };
+  skin.push(at(sph(0.095, 8, 6), 0, 2.36, 0.02, 0, 0, 0, 1, 1.12, 1), ...faceGeo(2.36, 0.02, { ...TF, nose: true }).skin);
+  const beard = beardVariants(2.36, 0.02, ["full", "spade", "short", "short", "goatee", "moustache"], TF);
   metal.push(at(cap(0.13), 0, 2.41, 0.01, 0, 0, 0, 1, 1.15, 1.05), at(cyl(0.21, 0.21, 0.014, 14), 0, 2.41, 0.01));
   // Lance couched under the right arm, pointing ahead.
   wood.push(bar([0.27, 1.98, -1.0], [0.24, 2.08, 2.6], 0.024, 0.018, 6));
@@ -231,11 +238,14 @@ function horsemanParts() {
     { geo: merge(coat), mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), tint: true },
     { geo: merge(dark), mat: new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.75 }) },
     { geo: merge(tack), mat: new THREE.MeshStandardMaterial({ color: 0x3a2314, roughness: 0.6 }) },
-    { geo: merge(rider), mat: new THREE.MeshStandardMaterial({ map: weave(31), roughness: 0.85 }), tint2: true },
-    { geo: merge(hose), mat: new THREE.MeshStandardMaterial({ map: weave(32), color: 0x8a7a66, roughness: 0.9 }) },
-    { geo: merge(skin), mat: skinMat(), skin: true },
-    { geo: merge(metal), mat: steel() },
-    { geo: merge(wood), mat: woodMat() },
+    { geo: merge(rider), mat: new THREE.MeshStandardMaterial({ map: weave(31), roughness: 0.85 }), tint2: true, rider: true },
+    { geo: merge(hose), mat: new THREE.MeshStandardMaterial({ map: weave(32), color: 0x8a7a66, roughness: 0.9 }), rider: true },
+    { geo: merge(skin), mat: skinMat(), skin: true, rider: true },
+    { geo: merge(metal), mat: steel(), rider: true },
+    { geo: merge(wood), mat: woodMat(), rider: true },
+    { geo: merge(boots), mat: new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.75 }), rider: true },
+    { geo: merge(beard), mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), color: hairColor, rider: true },
+    { geo: merge(faceGeo(2.36, 0.02, TF).dark), mat: new THREE.MeshStandardMaterial({ color: 0x1c120d, roughness: 0.6 }), rider: true },
   ];
 }
 
@@ -585,6 +595,8 @@ export function tiocajasLayer() {
     act(spears, 3);
     act(canari2, 3);
     act(slingers, 4);
+    // Horsemen: lance couched in the charge, thrusting at the Inca line.
+    act(horses, 3);
     // Shadows sharp around the camera's focus.
     const sh = api.sun.shadow.camera;
     const focus = phase === "battle" ? MELEE : [0, 0];

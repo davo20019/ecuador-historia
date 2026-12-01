@@ -822,6 +822,8 @@ export function cajamarcaLayer() {
     const show = (c, on) => c.visible.fill(on ? 1 : 0);
     for (const G of api.groups) G.crowd.fallen.fill(0);
     for (const b of api.breachWalls) b.visible = true;
+    // Lances carried upright except in the charge.
+    horses.action.fill(0);
     for (const L of [api.litterA, api.litterB]) {
       L.tipped = false;
       L.group.rotation.z = 0;
@@ -957,6 +959,8 @@ export function cajamarcaLayer() {
           api.smoke.fire(top[0] - 1, y, top[1], [-top[0] / d, -top[1] / d]);
           for (let i = 0; i < horses.count; i++) {
             horses.visible[i] = 1;
+            // Lance couched as they come out; each rider thrusts at his own pace.
+            horses.action[i] = 3;
             const h = api.halls[i < 31 ? 1 : 2];
             const door = h.doorPts[i % h.doorPts.length];
             horses.route(

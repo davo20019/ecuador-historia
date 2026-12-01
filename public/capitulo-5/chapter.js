@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=2";
+import { runStory, off } from "/story.js?v=3";
 import { quito5Layer, ORIGIN as QUITO, xz } from "@scenes/ch5-quito";
 import { guayaquilLayer, ORIGIN as GYE } from "@scenes/ch5-guayaquil";
 import { pichinchaLayer, ORIGIN as PICH } from "@scenes/ch5-pichincha";

@@ -139,7 +139,15 @@ export function canvasTexture(w, h, draw, { repeat = [1, 1], srgb = true } = {})
   c.width = w;
   c.height = h;
   draw(c.getContext("2d"), w, h);
-  const t = new THREE.CanvasTexture(c);
+  // Phones: GPU memory is tight (iOS drops the WebGL context), so halve big textures.
+  let src = c;
+  if (innerWidth <= 640 && w * h > 1024 * 1024) {
+    src = document.createElement("canvas");
+    src.width = w >> 1;
+    src.height = h >> 1;
+    src.getContext("2d").drawImage(c, 0, 0, src.width, src.height);
+  }
+  const t = new THREE.CanvasTexture(src);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(...repeat);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -169,7 +177,8 @@ export function addSun(site, { azimuth = 250, elevation = 8, color = 0xffb070, i
   const d = 600;
   sun.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, -Math.cos(az) * Math.cos(el) * d);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const s = innerWidth <= 640 ? 1024 : 2048; // phones: smaller shadow map
+  sun.shadow.mapSize.set(s, s);
   Object.assign(sun.shadow.camera, { left: -range, right: range, top: range, bottom: -range, near: 1, far: 2000 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.4;

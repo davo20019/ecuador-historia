@@ -27,7 +27,19 @@ export const at = (geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1)
 export const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, Math.min(seg, 7), 1);
 export const sph = (r, w = 7, h = 5) => new THREE.SphereGeometry(r, Math.min(w, 8), Math.min(h, 6));
 export const cap = (r) => new THREE.SphereGeometry(r, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2);
-export const merge = (list) => mergeGeometries(list);
+// Pieces tagged with variant() keep their tag through merge (untagged pieces get 0 = always shown).
+export const merge = (list) => {
+  if (list.some((g) => g.attributes.fvar))
+    for (const g of list) if (!g.attributes.fvar) g.setAttribute("fvar", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+  return mergeGeometries(list);
+};
+// Per-figure variants: each figure of a Crowd shows one of n alternatives (k = 0..n-1) of group g
+// (0..3), picked from its seed; e.g. beard styles. Returns the same geometries, tagged.
+export function variant(geos, g, k, n) {
+  const code = 1 + k + 8 * n + 64 * g;
+  for (const geo of geos) geo.setAttribute("fvar", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(code), 1));
+  return geos;
+}
 // A tapered tube from point a (radius r0) to point b (radius r1). open: no end caps (hidden joints).
 export function bar(a, b, r0, r1 = r0, seg = 6, open = false) {
   const A = new THREE.Vector3(...a);
@@ -94,14 +106,71 @@ const woolTexture = () =>
 const MANTLES = [0x6b5843, 0x8a7356, 0x4a3b2e, 0x9c8a6c, 0x5a4636, 0x7a3a2a, 0x3d3a36, 0xb3a184];
 const mantleColor = (i, r) => new THREE.Color(MANTLES[(r() * MANTLES.length) | 0]).offsetHSL((r() - 0.5) * 0.02, 0, (r() - 0.5) * 0.08);
 
-// Head at height y (center of the skull): skull, jaw, nose; skin.
+// Head at height y (center of the skull): skull, jaw, nose, brow ridge and ears; skin.
 function headGeo(y, z = 0) {
   return [
     at(sph(0.098, 7, 5), 0, y, z, 0, 0, 0, 0.9, 1.08, 1.0),
     at(sph(0.066, 5, 3), 0, y - 0.058, z + 0.035, 0, 0, 0, 0.92, 0.8, 1.0),
     at(new THREE.ConeGeometry(0.019, 0.045, 4), 0, y - 0.012, z + 0.1, Math.PI / 2, Math.PI / 4, 0),
+    ...faceGeo(y, z).skin,
   ];
 }
+
+// Face details for a skull centred at (0, y, z) with radii r = [x, y, z] (a few dozen triangles,
+// readable from about 60 px): skin: brow ridge, ears (and a nose when the head has none);
+// dark: eyes in the shade of the brow, mouth. jaw: the head has the jaw sphere of headGeo.
+export function faceGeo(y, z = 0, { r = [0.088, 0.106, 0.098], jaw = true, nose = false } = {}) {
+  const [rx, ry, rz] = r;
+  const surf = (x, dy) => z + rz * Math.sqrt(Math.max(0.04, 1 - (x / rx) ** 2 - (dy / ry) ** 2));
+  const skin = [
+    at(sph(1, 5, 2), 0, y + 0.028, surf(0, 0.028) - 0.006, 0, 0, 0, 0.066, 0.016, 0.02),
+    ...[-1, 1].map((s) => at(sph(1, 4, 2), s * (rx - 0.004), y - 0.01, z - 0.006, 0, s * 0.35, 0, 0.012, 0.03, 0.022)),
+  ];
+  if (nose) skin.push(at(new THREE.ConeGeometry(0.02, 0.05, 4), 0, y - 0.014, surf(0, -0.014) + 0.012, Math.PI / 2, Math.PI / 4, 0));
+  const dark = [
+    ...[-1, 1].map((s) => at(sph(1, 3, 2), s * 0.032, y + 0.006, surf(0.032, 0.006) - 0.003, 0, 0, 0, 0.019, 0.01, 0.006)),
+    at(new THREE.PlaneGeometry(0.04, 0.009), 0, y - 0.052, jaw ? z + 0.1005 : surf(0, -0.052) + 0.002),
+  ];
+  return { skin, dark };
+}
+
+// Facial hair styles for a head like faceGeo's: "full" beard, "spade" (pointed), "short" beard,
+// "goatee", "moustache", "sideburns", "mutton" (sideburns and moustache). Hair-coloured part.
+export function beardGeo(y, z = 0, style = "full", { r = [0.088, 0.106, 0.098], jaw = true } = {}) {
+  const [rx, ry, rz] = r;
+  const surf = (x, dy) => z + rz * Math.sqrt(Math.max(0.04, 1 - (x / rx) ** 2 - (dy / ry) ** 2));
+  const mz = jaw ? z + 0.098 : surf(0, -0.034) + 0.004;
+  const tash = () => [-1, 1].map((s) => bar([s * 0.004, y - 0.033, mz], [s * 0.04, y - 0.047, mz - 0.016], 0.009, 0.005, 3, true));
+  const burns = () => [-1, 1].map((s) => at(sph(1, 4, 2), s * (rx - 0.012), y - 0.034, z + 0.024, 0, 0, 0, 0.014, 0.042, 0.026));
+  const chin = jaw ? [0, y - 0.072, z + 0.04] : [0, y - 0.07, z + 0.015];
+  switch (style) {
+    case "full":
+      return [at(sph(0.07, 6, 4), chin[0], chin[1], chin[2] + 0.004, 0, 0, 0, 1, 0.95, 0.85), ...tash()];
+    case "spade":
+      return [at(sph(0.064, 6, 3), chin[0], chin[1] + 0.006, chin[2], 0, 0, 0, 1, 0.85, 0.85), at(new THREE.ConeGeometry(0.035, 0.07, 5), 0, chin[1] - 0.06, chin[2] + 0.03, Math.PI - 0.35, 0, 0), ...tash()];
+    case "short":
+      return [at(sph(0.066, 6, 3), chin[0], chin[1] + 0.008, chin[2], 0, 0, 0, 1, 0.7, 0.82), ...tash()];
+    case "goatee":
+      return [at(sph(1, 4, 3), 0, y - 0.09, jaw ? z + 0.083 : surf(0, -0.085) - 0.004, 0, 0, 0, 0.022, 0.032, 0.02), ...tash()];
+    case "moustache":
+      return tash();
+    case "sideburns":
+      return burns();
+    default:
+      return [...burns(), ...tash()];
+  }
+}
+
+// One of several facial-hair styles per figure (variant group g); "" = clean-shaven.
+export function beardVariants(y, z, styles, opts = {}, g = 0) {
+  return styles.flatMap((st, k) => (st ? variant(beardGeo(y, z, st, opts), g, k, styles.length) : []));
+}
+// Hair colours: mostly dark brown to black, some chestnut, a few greying (per figure).
+export const hairColor = (i, r) => {
+  const k = r();
+  return new THREE.Color().setHSL(0.07 + r() * 0.03, 0.25 + r() * 0.2, k < 0.55 ? 0.05 + r() * 0.04 : k < 0.85 ? 0.1 + r() * 0.06 : k < 0.94 ? 0.2 + r() * 0.06 : 0.42 + r() * 0.15);
+};
+const faceDarkMat = () => new THREE.MeshStandardMaterial({ color: 0x1c120d, roughness: 0.6 });
 // Hair: crown cap and a short bowl at the back (Inca men wore it short with a fringe).
 function hairGeo(y, z = 0, long = 0) {
   const back = new THREE.SphereGeometry(0.104, 6, 2, Math.PI, Math.PI, Math.PI / 2, Math.PI * 0.3);
@@ -187,9 +256,11 @@ function incaKind(tunicMap, extras = []) {
       skin: true,
     },
     {
-      // Short black hair, cut with a fringe as the chroniclers describe for Inca men.
-      geo: merge(hairGeo(1.535, 0.005)),
-      mat: new THREE.MeshStandardMaterial({ color: 0x15110e, roughness: 0.9 }),
+      // Short black hair, cut with a fringe as the chroniclers describe for Inca men; a few wear
+      // it a little longer at the back.
+      geo: merge([...hairGeo(1.535, 0.005), ...variant([bar([0, 1.5, -0.075], [0, 1.43, -0.1], 0.07, 0.06, 6)], 1, 1, 3)]),
+      mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
+      color: (i, r) => new THREE.Color().setHSL(0.07, 0.2, 0.05 + r() * 0.04),
     },
     {
       // Llautu headband.
@@ -206,6 +277,8 @@ function incaKind(tunicMap, extras = []) {
       geo: merge([-1, 1].map((s) => at(new THREE.BoxGeometry(0.095, 0.018, 0.25), s * 0.085, 0.009, 0.045))),
       mat: new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.9 }),
     },
+    // Eyes and mouth.
+    { geo: merge(faceGeo(1.535, 0.005).dark), mat: faceDarkMat() },
   ];
 }
 
@@ -254,15 +327,22 @@ function spaniardFootKind() {
       mat: new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 0.85, roughness: 0.35 }),
     },
     {
-      // Hair and a full beard.
-      geo: merge([...hairGeo(1.585, 0.005), at(sph(0.07, 6, 4), 0, 1.522, 0.042, 0, 0, 0, 1, 0.95, 0.85)]),
-      mat: new THREE.MeshStandardMaterial({ color: 0x2a1d14, roughness: 0.9 }),
+      // Hair and beard: in the 1530s most Spaniards went bearded (full, pointed or trimmed short),
+      // a few only with a moustache; colour varies per man.
+      geo: merge([...hairGeo(1.585, 0.005), ...beardVariants(1.585, 0.005, ["full", "full", "spade", "short", "short", "goatee", "moustache"])]),
+      mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
+      color: hairColor,
     },
+    // Eyes and mouth.
+    { geo: merge(faceGeo(1.585, 0.005).dark), mat: faceDarkMat() },
   ];
 }
 
 // Horse (a smaller Andalusian-type mount, ~1.45 m at the withers) with a rider and lance.
-// Part order kept: 0 coat (tint), 1 mane/tail/hooves, 2 rider's clothes (tint2), 3 skin, 4 steel, 5 tack.
+// Part order kept: 0 coat (tint), 1 mane/tail/hooves, 2 rider's clothes (tint2), 3 skin, 4 steel, 5 tack;
+// then 6 boots, 7 hair and beard, 8 eyes and mouth. Parts flagged rider get the rider's bones.
+// The lance is carried upright, its butt by the right stirrup; crowd.action 5 (couch) or 3 (thrust)
+// lowers it to the charge.
 function horseKind() {
   const legs = [];
   const hooves = [];
@@ -272,6 +352,14 @@ function horseKind() {
     legs.push(bar([s * 0.165, 1.08, -0.55], [s * 0.165, 0.58, -0.72], 0.105, 0.055, 6, true), at(sph(0.058, 5, 4), s * 0.165, 0.58, -0.72), bar([s * 0.165, 0.58, -0.72], [s * 0.165, 0.09, -0.64], 0.042, 0.038, 5, true));
     hooves.push(at(cyl(0.045, 0.058, 0.1, 6), s * 0.15, 0.05, 0.62), at(cyl(0.047, 0.06, 0.1, 6), s * 0.165, 0.05, -0.64));
   }
+  // Lance, about 3.3 m: butt by the right stirrup, held upright in the right hand.
+  const d = new THREE.Vector3(0.01, 1, 0.12).normalize();
+  const B = new THREE.Vector3(0.31, 1.02, 0.2);
+  const L = (t) => B.clone().addScaledVector(d, t).toArray();
+  const rh = L(0.78);
+  const hands = [[-0.145, 1.63, 0.34], rh];
+  const elbows = [[-0.235, 1.74, 0.04], [0.3, 1.7, 0.06]];
+  const HY = 2.14;
   return [
     {
       geo: merge([
@@ -289,42 +377,40 @@ function horseKind() {
       tint: true,
     },
     {
-      // Mane, tail, hooves; the rider's boots.
-      geo: merge([
-        at(new THREE.BoxGeometry(0.05, 0.13, 0.58), 0, 1.68, 0.76, -0.9, 0, 0),
-        bar([0, 1.3, -0.98], [0, 0.7, -1.18], 0.045, 0.09, 6),
-        ...hooves,
-        ...[-1, 1].flatMap((s) => [bar([s * 0.25, 1.47, 0.3], [s * 0.26, 1.08, 0.2], 0.056, 0.05, 6), at(new THREE.BoxGeometry(0.09, 0.07, 0.22), s * 0.26, 1.06, 0.26)]),
-      ]),
+      // Mane, tail, hooves.
+      geo: merge([at(new THREE.BoxGeometry(0.05, 0.13, 0.58), 0, 1.68, 0.76, -0.9, 0, 0), bar([0, 1.3, -0.98], [0, 0.7, -1.18], 0.045, 0.09, 6), ...hooves]),
       mat: new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.8 }),
     },
     {
-      // Rider: doublet, thighs astride, arms forward to the reins.
+      // Rider: doublet, thighs astride, left hand to the reins, right hand on the lance.
       geo: merge([
         lathe([[0.15, 1.5], [0.168, 1.62], [0.172, 1.78], [0.185, 1.9], [0.155, 1.99], [0.07, 2.04]], 8, 0.75),
-        ...[-1, 1].flatMap((s) => [
+        ...[-1, 1].flatMap((s, k) => [
           bar([s * 0.1, 1.58, -0.02], [s * 0.25, 1.48, 0.3], 0.075, 0.062, 6),
-          bar([s * 0.19, 1.94, -0.04], [s * 0.235, 1.74, 0.04], 0.052, 0.046, 6, true),
-          at(sph(0.046, 5, 4), s * 0.235, 1.74, 0.04),
-          bar([s * 0.235, 1.74, 0.04], [s * 0.15, 1.64, 0.3], 0.044, 0.037, 6, true),
+          bar([s * 0.19, 1.94, -0.04], elbows[k], 0.052, 0.046, 6, true),
+          at(sph(0.046, 5, 4), ...elbows[k]),
+          bar(elbows[k], hands[k], 0.044, 0.037, 6, true),
         ]),
       ]),
       mat: new THREE.MeshStandardMaterial({ map: clothTexture(), roughness: 0.85 }),
       tint2: true,
+      rider: true,
     },
     {
-      geo: merge([bar([0, 2.0, -0.01], [0, 2.09, 0.0], 0.05, 0.046, 6, true), ...headGeo(2.14, 0.0), ...[-1, 1].map((s) => at(sph(0.045, 5, 4), s * 0.145, 1.63, 0.34))]),
+      geo: merge([bar([0, 2.0, -0.01], [0, 2.09, 0.0], 0.05, 0.046, 6, true), ...headGeo(HY, 0.0), ...hands.map((h) => at(sph(0.045, 5, 4), ...h))]),
       mat: new THREE.MeshStandardMaterial({ color: 0xc89a7a, roughness: 0.7 }),
+      rider: true,
     },
     {
-      // Helmet and a lance held forward.
+      // Helmet and lance.
       geo: merge([
-        at(cap(0.112), 0, 2.155, -0.005, 0, 0, 0, 1, 1.35, 1.12),
-        at(cyl(0.165, 0.165, 0.012, 12), 0, 2.155, -0.005, 0, 0, 0, 1, 1, 1.12),
-        bar([0.27, 1.72, -0.85], [0.3, 2.12, 2.5], 0.022, 0.016, 6),
-        at(new THREE.ConeGeometry(0.026, 0.2, 4), 0.302, 2.135, 2.65, Math.PI / 2 - 0.12, 0, 0),
+        at(cap(0.112), 0, HY + 0.015, -0.005, 0, 0, 0, 1, 1.35, 1.12),
+        at(cyl(0.165, 0.165, 0.012, 12), 0, HY + 0.015, -0.005, 0, 0, 0, 1, 1, 1.12),
+        bar(L(0), L(3.15), 0.02, 0.016, 6),
+        at(new THREE.ConeGeometry(0.026, 0.2, 4), ...L(3.25), Math.atan2(d.z, d.y), 0, 0),
       ]),
       mat: new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 0.85, roughness: 0.35 }),
+      rider: true,
     },
     {
       // Saddle, saddle cloth and reins.
@@ -337,12 +423,27 @@ function horseKind() {
       ]),
       mat: new THREE.MeshStandardMaterial({ color: 0x3a2314, roughness: 0.65 }),
     },
+    {
+      // The rider's boots.
+      geo: merge([-1, 1].flatMap((s) => [bar([s * 0.25, 1.47, 0.3], [s * 0.26, 1.08, 0.2], 0.056, 0.05, 6), at(new THREE.BoxGeometry(0.09, 0.07, 0.22), s * 0.26, 1.06, 0.26)])),
+      mat: new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.8 }),
+      rider: true,
+    },
+    {
+      // Beard under the helmet (most of the horsemen of the 1530s wore one).
+      geo: merge(beardVariants(HY, 0, ["full", "spade", "short", "short", "goatee", "moustache"])),
+      mat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
+      color: hairColor,
+      rider: true,
+    },
+    { geo: merge(faceGeo(HY, 0).dark), mat: faceDarkMat(), rider: true },
   ];
 }
 
 // ---- Rigging --------------------------------------------------------------
 
-const BONE = { none: 0, torso: 1, legL: 2, legR: 3, armL: 4, armR: 5, head: 6, qFL: 7, qFR: 8, qBL: 9, qBR: 10, qHead: 11, qTail: 12, qBody: 13 };
+const BONE = { none: 0, torso: 1, legL: 2, legR: 3, armL: 4, armR: 5, head: 6, qFL: 7, qFR: 8, qBL: 9, qBR: 10, qHead: 11, qTail: 12, qBody: 13,
+  rTorso: 14, rArmR: 15, rArmL: 16, rLeg: 17, rProp: 18 };
 
 // Split a geometry into its separate pieces (connected through triangles or shared positions).
 function pieces(geo) {
@@ -430,6 +531,7 @@ function rigParts(parts) {
       c.part = pi;
       c.skin = !!p.skin || skinLike(p.mat);
       c.force = p.bone != null ? (typeof p.bone === "number" ? p.bone : BONE[p.bone]) : null;
+      c.rider = !!p.rider;
       all.push(c);
     }
   });
@@ -448,7 +550,11 @@ function rigParts(parts) {
 
   const out = parts.map((p) => {
     const n = p.geo?.attributes?.position?.count ?? 0;
-    return { rigB: new Float32Array(n * 4), rigP: new Float32Array(n * 3), rigF: new Float32Array(n * 3), n };
+    const o = { rigB: new Float32Array(n * 4), rigP: new Float32Array(n * 3), rigF: new Float32Array(n * 3), rigQ: new Float32Array(n * 4), n };
+    // Per-figure variants (see variant()).
+    const fv = p.geo?.attributes?.fvar;
+    if (fv && p.rig !== false) for (let i = 0; i < n; i++) o.rigQ[i * 4 + 3] = fv.getX(i);
+    return o;
   });
   const pos = (c) => parts[c.part].geo.attributes.position;
   const setV = (c, i, bone, w, piv, restA = 0, hold = 0, fall = null) => {
@@ -467,7 +573,7 @@ function rigParts(parts) {
     const bz0 = body.min.z;
     const bz1 = body.max.z;
     const bcz = body.cen.z;
-    const cand = main.filter((c) => c !== body && c.cen.y < belly + 0.12 && Math.abs(c.cen.x) > 0.03 && c.max.y < body.max.y && c.force == null);
+    const cand = main.filter((c) => c !== body && !c.rider && c.cen.y < belly + 0.12 && Math.abs(c.cen.x) > 0.03 && c.max.y < body.max.y && c.force == null);
     // Chains of overlapping pieces (thigh + cannon + hoof).
     const ch = cand.map((c, k) => k);
     const f = (k) => (ch[k] === k ? k : (ch[k] = f(ch[k])));
@@ -511,9 +617,9 @@ function rigParts(parts) {
       }
     }
     // Lance points and other small pieces at the end of a long prop stay with the body.
-    for (const c of main) if (c.len < 0.35 && all.some((p) => p.long && (c.cen.distanceTo(p.A) < 0.16 || c.cen.distanceTo(p.B) < 0.16))) used.add(c);
-    const headC = main.filter((c) => !used.has(c) && c !== body && c.cen.z > bz1 - 0.15 && c.cen.y > belly && c.force == null);
-    const tailC = main.filter((c) => !used.has(c) && c !== body && c.cen.z < bz0 + 0.12 && c.cen.y > belly - 0.15 && c.max.y < body.max.y + 0.2 && c.force == null);
+    for (const c of main) if (c.len < 0.35 && !c.rider && all.some((p) => p.long && !p.rider && (c.cen.distanceTo(p.A) < 0.16 || c.cen.distanceTo(p.B) < 0.16))) used.add(c);
+    const headC = main.filter((c) => !used.has(c) && c !== body && !c.rider && c.cen.z > bz1 - 0.15 && c.cen.y > belly && c.force == null);
+    const tailC = main.filter((c) => !used.has(c) && c !== body && !c.rider && c.cen.z < bz0 + 0.12 && c.cen.y > belly - 0.15 && c.max.y < body.max.y + 0.2 && c.force == null);
     const extreme = (list, key, sign) => {
       let best = null;
       for (const c of list) {
@@ -540,8 +646,10 @@ function rigParts(parts) {
         for (const i of c.v) setV(c, i, BONE.qTail, 1, piv);
       }
     }
-    for (const c of all) if (!used.has(c)) for (const i of c.v) setV(c, i, BONE.qBody, 0, tmp.set(0, 0, 0));
-    return { type: "quad", out, half: Math.max(-body.min.x, body.max.x), len: bz1 - bz0, H: hi.y };
+    const half = Math.max(-body.min.x, body.max.x);
+    const rider = rigRider(all.filter((c) => c.rider), pos, out, half * 0.85);
+    for (const c of all) if (!used.has(c) && !c.rider) for (const i of c.v) setV(c, i, BONE.qBody, 0, tmp.set(0, 0, 0));
+    return { type: "quad", out, half, len: bz1 - bz0, H: hi.y, rider };
   }
 
   // Upright figure.
@@ -658,11 +766,92 @@ function rigParts(parts) {
   return { type: "human", out, H, s, front: Math.min(front, 0.22 * s), back: Math.min(back, 0.22 * s) };
 }
 
+// A rider on a four-legged animal (pieces of parts flagged rider): torso and head, right and left
+// arm, legs, and a long prop (lance) held in the right hand. Pivots come from the rider's head.
+// rigB = (bone, couch angle of the prop, side, holds a lance), rigP = pivot, rigF = shoulder,
+// rigQ = (seat y, seat z, the animal's lift when lying, variant).
+function rigRider(list, pos, out, lift) {
+  if (!list.length) return null;
+  const tmp = new THREE.Vector3();
+  const solid = list.filter((c) => !c.long);
+  if (!solid.length) return null;
+  const skinR = solid.filter((c) => c.skin);
+  const top = (skinR.length ? skinR : solid).reduce((a, c) => (c.max.y > a.max.y ? c : a));
+  const hc = top.cen.clone().setX(0);
+  if (!skinR.length) hc.y -= 0.12;
+  const seat = new THREE.Vector3(0, hc.y - 0.62, hc.z - 0.05);
+  const sh = { [BONE.rArmL]: new THREE.Vector3(-0.19, hc.y - 0.2, hc.z - 0.04), [BONE.rArmR]: new THREE.Vector3(0.19, hc.y - 0.2, hc.z - 0.04) };
+  const bone = new Map();
+  for (const c of solid) {
+    const crossing = c.min.x < -0.05 && c.max.x > 0.05;
+    if (c.force != null && c.force >= BONE.rTorso) bone.set(c, c.force);
+    else if (c.cen.distanceTo(hc) < 0.17) bone.set(c, BONE.rTorso);
+    else if (c.cen.y < seat.y + 0.1 && Math.abs(c.cen.x) > 0.08 && c.cen.z > hc.z - 0.15 && !crossing) bone.set(c, BONE.rLeg);
+    else if (Math.abs(c.cen.x) > 0.08 && !crossing && c.cen.y >= seat.y + 0.1 && c.cen.y < hc.y + 0.1) bone.set(c, c.cen.x < 0 ? BONE.rArmL : BONE.rArmR);
+    else bone.set(c, BONE.rTorso);
+  }
+  // The right hand: the right-arm point farthest from the shoulder.
+  let hand = null;
+  let far = -1;
+  for (const c of solid)
+    if (bone.get(c) === BONE.rArmR) {
+      const P = pos(c);
+      for (const i of c.v) {
+        const dd = tmp.fromBufferAttribute(P, i).distanceTo(sh[BONE.rArmR]);
+        if (dd > far) (far = dd), (hand = tmp.clone());
+      }
+    }
+  let lance = 0;
+  let grip = null;
+  let couch = 0;
+  const props = [];
+  for (const c of list) {
+    if (!c.long) continue;
+    const line = new THREE.Line3(c.A, c.B);
+    const q = hand ? line.closestPointToPoint(hand, true, new THREE.Vector3()) : null;
+    if (q && q.distanceTo(hand) < 0.2) {
+      bone.set(c, BONE.rProp);
+      props.push(c);
+      if (!grip) {
+        grip = q;
+        lance = 1;
+        // Tip: the end farther from the hand. Couch: turn it to point ahead, a little below level.
+        const tip = c.A.distanceTo(q) > c.B.distanceTo(q) ? c.A : c.B;
+        const d = tip.clone().sub(q);
+        couch = Math.PI / 2 + 0.05 - Math.atan2(d.z, d.y);
+      }
+    } else bone.set(c, BONE.rTorso);
+  }
+  // Lance points and butts go with the lance.
+  for (const c of solid) if (c.len < 0.35 && bone.get(c) === BONE.rTorso && c.cen.distanceTo(hc) > 0.3 && props.some((p) => c.cen.distanceTo(p.A) < 0.2 || c.cen.distanceTo(p.B) < 0.2)) bone.set(c, BONE.rProp);
+  const hip = (x) => new THREE.Vector3(Math.sign(x) * 0.1, seat.y + 0.04, seat.z + 0.03);
+  // The right arm's rest angle from hanging straight down (forward positive).
+  const restA = hand ? Math.atan2(hand.z - sh[BONE.rArmR].z, sh[BONE.rArmR].y - hand.y) : 1;
+  for (const c of list) {
+    const b = bone.get(c);
+    const o = out[c.part];
+    const P = pos(c);
+    for (const i of c.v) {
+      tmp.fromBufferAttribute(P, i);
+      const piv = b === BONE.rArmL || b === BONE.rArmR ? sh[b] : b === BONE.rProp ? grip : b === BONE.rLeg ? hip(tmp.x) : seat;
+      const f = b === BONE.rArmL ? sh[BONE.rArmL] : sh[BONE.rArmR];
+      o.rigB.set([b, b === BONE.rProp ? couch : b === BONE.rArmR ? restA : 0, b === BONE.rArmL ? -1 : 1, lance], i * 4);
+      o.rigP.set([piv.x, piv.y, piv.z], i * 3);
+      o.rigF.set([f.x, f.y, f.z], i * 3);
+      o.rigQ[i * 4] = seat.y;
+      o.rigQ[i * 4 + 1] = seat.z;
+      o.rigQ[i * 4 + 2] = lift;
+    }
+  }
+  return { lance, seat, head: hc };
+}
+
 // Vertex shader: bone turns about their pivots, then whole-body sway. Runs before instanceMatrix.
 const RIG_GLSL = /* glsl */ `
 attribute vec4 rigB;
 attribute vec3 rigP;
 attribute vec3 rigF;
+attribute vec4 rigQ;
 attribute vec4 crowdA;
 attribute float crowdB;
 mat3 crX(float a) { float c = cos(a), s = sin(a); return mat3(1., 0., 0., 0., c, s, 0., -s, c); }
@@ -677,16 +866,94 @@ mat3 crAxis(vec3 v) {
               t*k.x*k.z + s*k.y, t*k.y*k.z - s*k.x, t*k.z*k.z + c);
 }
 float crH(float x) { return fract(sin(x * 127.1 + 3.7) * 43758.5453); }
+// Rider on a horse: lean with the gallop, sabre cut / lance couched and thrust; thrown off and
+// lying beside the horse when it falls.
+void crowdRider(int b, inout vec3 p, inout vec3 nrm, float seed, float t, float stride, float walk, float fc, float act) {
+  vec3 seatP = vec3(0., rigQ.x, rigQ.y);
+  vec3 shP = rigF;
+  float lance = rigB.w;
+  if (fc < 0.5) {
+    float couch = clamp(fc / 0.4, 0., 1.);
+    float c = fract(t * 0.5 + seed);
+    float armA = 0., armZ = 0., push = 0., leanZ = 0.;
+    float leanX = walk * (0.05 + 0.035 * sin(stride * 2.));
+    bool cut = act > 0.5 && act < 1.5 && lance < 0.5;
+    bool thrust = (act > 2.5 && act < 3.5) || (act > 0.5 && act < 1.5 && lance > 0.5);
+    float k = smoothstep(0., 0.1, c) * (1. - smoothstep(0.2, 0.55, c));
+    if (cut) {
+      // Raise the blade over the head, cut down and across, recover.
+      float restA = b == 15 ? rigB.y : 1.;
+      float up = restA - 2.8, hit = restA - 0.35;
+      float A = c < 0.35 ? up * smoothstep(0., 0.35, c) : (c < 0.47 ? mix(up, hit, smoothstep(0.35, 0.47, c)) : mix(hit, 0., smoothstep(0.47, 1., c)));
+      armA = A;
+      armZ = -0.4 * smoothstep(0., 0.3, c) * (1. - smoothstep(0.45, 0.8, c));
+      float blow = smoothstep(0.36, 0.47, c) * (1. - smoothstep(0.5, 0.85, c));
+      leanX += 0.2 * blow;
+      leanZ = -0.14 * blow;
+    } else if (lance > 0.5) {
+      // Lance lowered under the arm; thrust: arm and lance driven forward, body behind them.
+      armA = 0.28 * couch;
+      leanX += 0.07 * couch;
+      if (thrust) { push = 0.45 * k * couch; leanX += 0.12 * k; }
+    } else if (thrust) {
+      armA = -0.9 * k; push = 0.3 * k; leanX += 0.1 * k;
+    }
+    if (b == 18) { mat3 C = crX((rigB.y - 0.35) * couch); p = C * (p - rigP) + rigP; nrm = C * nrm; }
+    if (b == 15 || b == 18) { mat3 R = crZ(armZ) * crX(armA); p = R * (p - shP) + shP; nrm = R * nrm; p.z += push; }
+    else if (b == 16) { mat3 R = crX(sin(stride) * 0.06 * walk); p = R * (p - shP) + shP; nrm = R * nrm; }
+    if (b != 17) { mat3 Lm = crZ(leanZ) * crX(leanX); p = Lm * (p - seatP) + seatP; nrm = Lm * nrm; }
+    return;
+  }
+  // Fallen: the horse lies on its side (rolled about z by sgn * 90 deg, lifted by rigQ.z); the rider
+  // lies on the ground beside its back, curled on his side, limbs loose, the lance flat beside him.
+  float sgn = fc > 1.5 ? 1. : -1.;
+  vec3 q = p;
+  if (b == 17) {
+    vec3 hp = vec3(rigP.x * 0.35, rigP.y, rigP.z);
+    q.x = hp.x + (q.x - rigP.x) * 0.6;
+    mat3 R = crX(0.7 + 0.5 * crH(seed * 2.3));
+    q = R * (q - hp) + hp;
+  } else if (b == 15 || b == 16 || b == 18) {
+    float sd = b == 16 ? -1. : 1.;
+    mat3 R = crZ(sd * (0.15 + 0.7 * crH(seed * 3.1 + sd))) * crX(-0.4 + 0.9 * crH(seed * 4.3 + sd));
+    q = R * (q - shP) + shP;
+  }
+  float roll = (crH(seed * 6.1) > 0.5 ? 1. : -1.) * (1.35 + 0.4 * crH(seed * 8.3));
+  // Roughly along the horse, head forward or back.
+  float yaw = (crH(seed * 9.7) > 0.5 ? 1.5708 : -1.5708) + (crH(seed * 3.9) - 0.5) * 1.3;
+  mat3 Rb = crY(yaw) * crZ(roll);
+  q = Rb * (q - seatP);
+  // Where he lies (from Crowd.update: stride = distance out + 4 * across, walk = ground height there).
+  float zi = floor(stride / 4.);
+  q += vec3(-sgn * (stride - 4. * zi), 0.2, zi * 0.1 - 0.9);
+  if (b == 18) q.y = 0.04;
+  q.y = max(q.y, 0.02);
+  if (b == 15 || b == 16) q.y = min(q.y, 0.3);
+  q.y += walk - rigQ.z;
+  mat3 U = crZ(-sgn * 1.5708);
+  p = U * q;
+  nrm = U * Rb * nrm;
+}
 void crowdRig(inout vec3 p, inout vec3 nrm) {
+  // Per-figure variants: hide the pieces of the alternatives this figure did not get.
+  float vc = rigQ.w;
+  if (vc > 0.5) {
+    float vg = floor(vc / 64. + 0.001);
+    float vr = vc - vg * 64.;
+    float vn = floor(vr / 8. + 0.001);
+    float vk = vr - vn * 8. - 1.;
+    if (abs(floor(crH(crowdB * (1.37 + vg * 0.71) + 4.1) * vn) - vk) > 0.5) { p = vec3(0., -50., 0.); return; }
+  }
   int b = int(rigB.x + 0.5);
   if (b == 0) return;
   float w = rigB.y;
   float seed = crowdB;
   float t = crowdA.w;
   float stride = crowdA.x;
-  float walk = crowdA.y;
-  float fc = mod(crowdA.z, 4.);            // 0 standing, 1 lying face down, 2 face up (or on a side)
-  float act = floor(crowdA.z / 4. + 0.01);  // 1 strike, 2 fire, 3 thrust, 4 sling
+  float walk = mod(crowdA.z, 4.) > 0.5 ? 0. : crowdA.y;
+  float fc = mod(crowdA.z, 4.);            // 0 standing, 1 lying face down, 2 face up (or on a side); + 0.4 * lance couched
+  float act = floor(crowdA.z / 4. + 0.01);  // 1 strike, 2 fire, 3 thrust, 4 sling, 5 couch lance (riders)
+  if (b >= 14) { crowdRider(b, p, nrm, seed, t, crowdA.x, crowdA.y, fc, act); return; }
   float fallen = fc > 0.5 ? 1. : 0.;
   float gside = fc > 1.5 ? -1. : 1.;        // which way (local z) the ground is when lying
   vec3 piv = rigP;
@@ -722,7 +989,7 @@ void crowdRig(inout vec3 p, inout vec3 nrm) {
             float k = smoothstep(0., 0.1, c) * (1. - smoothstep(0.18, 0.55, c));
             p.z += 0.3 * k;
             a += -0.15 * k;
-          } else if (act > 3.5 && b == 5) {
+          } else if (act > 3.5 && act < 4.5 && b == 5) {
             // Sling: the raised hand whirls about the shoulder.
             R = crY(t * 11.);
           }
@@ -783,7 +1050,7 @@ function patchMaterial(mat) {
         "#include <begin_vertex>\n#ifdef CROWD_P\ntransformed = crowdP;\n#else\n{ vec3 crowdN = vec3( 0., 1., 0. ); crowdRig( transformed, crowdN ); }\n#endif",
       );
   };
-  mat.customProgramCacheKey = () => "crowdrig2|" + (prevKey && prev ? prevKey() : "");
+  mat.customProgramCacheKey = () => "crowdrig3|" + (prevKey && prev ? prevKey() : "");
   mat.needsUpdate = true;
   return mat;
 }
@@ -799,6 +1066,17 @@ const up = new THREE.Vector3(0, 1, 0);
 const side = new THREE.Vector3(1, 0, 0);
 const fwd = new THREE.Vector3(0, 0, 1);
 const frac = (x) => x - Math.floor(x);
+// Without the rig (no shader), keep only the first alternative of each variant group.
+function firstVariants(src) {
+  const geo = src.clone();
+  const fv = geo.attributes.fvar;
+  const P = geo.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const c = fv.getX(i);
+    if (c > 0.5 && (c - 1) % 8 !== 0) P.setXYZ(i, 0, -50, 0);
+  }
+  return geo;
+}
 
 export class Crowd {
   /**
@@ -808,7 +1086,10 @@ export class Crowd {
    *   Parts with tint take opts.tint(i, rand) colors.
    * opts.tunic: texture for Inca tunics; opts.tint(i, r) -> THREE.Color; opts.tint2 for riders;
    * opts.rig = false: no limb motion; opts.action: default crowd.action for every figure
-   * (0 none, 1 strike, 2 fire, 3 thrust, 4 sling).
+   * (0 none, 1 strike, 2 fire, 3 thrust, 4 sling; riders: 1 sabre cut, 3 lance thrust, 5 lance
+   * couched for the charge; 0 = lance carried upright).
+   * Horses with riders (parts flagged rider: true): the rider strikes from the saddle, and when the
+   * horse falls he is thrown and lies on the ground beside it.
    */
   constructor(parent, kind, count, opts = {}) {
     this.count = count;
@@ -821,6 +1102,7 @@ export class Crowd {
       x: f(), z: f(), y: f(), heading: f(), tx: f(), tz: f(), speed: f(), delay: f(), phase: f(), stride: f(), walk: f(),
       fallen: new Uint8Array(count), visible: new Uint8Array(count).fill(1), moving: new Uint8Array(count),
       action: new Uint8Array(count).fill(opts.action ?? 0),
+      pose: f(),
       queue: new Array(count).fill(null),
     });
     const rig = opts.rig === false ? { type: "rigid" } : rigParts(parts);
@@ -840,11 +1122,13 @@ export class Crowd {
         geo.setAttribute("rigB", new THREE.BufferAttribute(o.rigB, 4));
         geo.setAttribute("rigP", new THREE.BufferAttribute(o.rigP, 3));
         geo.setAttribute("rigF", new THREE.BufferAttribute(o.rigF, 3));
+        geo.setAttribute("rigQ", new THREE.BufferAttribute(o.rigQ, 4));
         geo.setAttribute("crowdA", this.animA);
         geo.setAttribute("crowdB", this.animB);
         if (Array.isArray(p.mat)) p.mat.forEach(patchMaterial);
         else patchMaterial(p.mat);
       }
+      else if (p.geo?.attributes?.fvar) geo = firstVariants(p.geo);
       const mesh = new THREE.InstancedMesh(geo, p.mat, count);
       // Shadows only for small groups (horses, riders): a crowd of thousands would double the cost.
       mesh.castShadow = count <= 200;
@@ -987,7 +1271,25 @@ export class Crowd {
       const k = i * 4;
       A[k] = this.stride[i];
       A[k + 1] = w;
-      A[k + 2] = (fallen ? (up2 ? 2 : 1) : 0) + 4 * (fallen ? 0 : this.action[i]);
+      if (fallen && this.rig.rider) {
+        // A thrown rider lies beside the horse's back: distance out, along, and the ground there.
+        const D = 1.9 + 0.8 * frac(ph * 5.31);
+        const zq = Math.round(frac(ph * 4.13) * 18);
+        const hd = this.heading[i] + Math.sin(ph * 13.7) * 0.6;
+        const lx = -(up2 ? 1 : -1) * D;
+        const lz = zq * 0.1 - 0.9;
+        const gr = this.ground ? this.ground(x + lx * Math.cos(hd) + lz * Math.sin(hd), z - lx * Math.sin(hd) + lz * Math.cos(hd)) : gy;
+        A[k] = D + 4 * zq;
+        A[k + 1] = Math.max(-1.5, Math.min(1.5, gr - gy));
+      }
+      // Riders: the lance comes down to the charge (action 1, 3, 5) over about a second.
+      let couch = 0;
+      if (this.rig.rider && !fallen) {
+        const a = this.action[i];
+        this.pose[i] += ((a === 1 || a === 3 || a === 5 ? 1 : 0) - this.pose[i]) * Math.min(1, dt * 1.8);
+        couch = 0.4 * this.pose[i];
+      }
+      A[k + 2] = (fallen ? (up2 ? 2 : 1) : 0) + 4 * (fallen ? 0 : this.action[i]) + couch;
       A[k + 3] = (this.t + ph * 9) % 1000;
     }
     for (const m of this.meshes) m.instanceMatrix.needsUpdate = true;

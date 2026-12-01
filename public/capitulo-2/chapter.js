@@ -1,4 +1,4 @@
-import { runStory, off } from "/story.js?v=2";
+import { runStory, off } from "/story.js?v=3";
 import { tomebambaLayer, ORIGIN as TOME } from "@scenes/ch2-tomebamba";
 import { ingapircaLayer, ORIGIN as INGA } from "@scenes/ch2-ingapirca";
 import { cochasquiLayer, ORIGIN as COCHA } from "@scenes/ch2-cochasqui";

@@ -37,8 +37,12 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
   const firstId = document.querySelector(".step")?.dataset.step;
   const start = steps[firstId]?.cam ?? Object.values(steps)[0].cam;
 
+  // Phones: portrait screens see far less width than the wide shots were framed for, and 3x
+  // screens would render 9x the pixels. Pull close shots back a little and cap the pixel ratio.
+  const phone = innerWidth <= 640;
   const map = new maplibregl.Map({
     container: "map",
+    pixelRatio: Math.min(devicePixelRatio || 1, phone ? 1.75 : 2),
     center: start.center,
     zoom: start.zoom,
     pitch: start.pitch,
@@ -216,6 +220,7 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
     const padding =
       innerWidth > 640 ? { left: Math.min(480, innerWidth * 0.4), top: 0, right: 0, bottom: 0 } : { top: 60, left: 0, right: 0, bottom: innerHeight * 0.4 };
     const cam = { bearing: 0, ...s.cam, padding };
+    if (phone && cam.zoom > 12) cam.zoom -= Math.min(0.6, (cam.zoom - 12) * 0.15);
     // The first step jumps: flying while terrain is still loading drifts the camera.
     if (first || reduceMotion) map.jumpTo(cam);
     else map.flyTo({ ...cam, duration: 3200, essential: true, curve: 1.3 });
@@ -261,6 +266,16 @@ export function runStory({ points = {}, places = [], routes = {}, steps, sites =
     );
     els.forEach((el) => io.observe(el));
     if (firstId) go(firstId);
+  });
+
+  // If the GPU drops the context (phones under memory pressure), say so instead of a frozen map.
+  map.getCanvas().addEventListener("webglcontextlost", () => {
+    if (document.getElementById("glLost")) return;
+    const el = document.createElement("div");
+    el.id = "glLost";
+    el.className = "gl-lost";
+    el.innerHTML = 'Tu dispositivo se quedó sin memoria para el 3D. <a href="">Recargar</a>';
+    document.body.appendChild(el);
   });
 
   // Debug handle for the console and for tests.
